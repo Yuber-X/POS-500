@@ -126,6 +126,52 @@ public class CuadreRepository
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
+    /// <summary>
+    /// Cuadre GENERAL del día: un desglose por cajero con ventas + los totales
+    /// del negocio. Los totales se suman de los parciales ya calculados en SQL.
+    /// </summary>
+    public async Task<CuadreGeneral> CalcularGeneralAsync(DateOnly fecha, CancellationToken ct = default)
+    {
+        var ids = await ObtenerCajerosConActividadAsync(fecha, ct);
+
+        var porCajero = new List<CuadreResumen>();
+        foreach (var id in ids)
+            porCajero.Add(await CalcularAsync(id, fecha, ct));
+
+        return new CuadreGeneral(
+            fecha,
+            porCajero,
+            porCajero.Sum(c => c.TotalFacturas),
+            porCajero.Sum(c => c.TotalVendido),
+            porCajero.Sum(c => c.TotalEfectivo),
+            porCajero.Sum(c => c.TotalTarjeta),
+            porCajero.Sum(c => c.TotalTransferencia),
+            porCajero.Sum(c => c.TotalMixto),
+            porCajero.Sum(c => c.FacturasAnuladas),
+            porCajero.Sum(c => c.MontoAnulado));
+    }
+
+    /// <summary>Ids de los cajeros que emitieron o anularon facturas ese día.</summary>
+    public async Task<List<long>> ObtenerCajerosConActividadAsync(
+        DateOnly fecha, CancellationToken ct = default)
+    {
+        using var conexion = await _factory.AbrirAsync(ct);
+        using var cmd = conexion.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT DISTINCT usuario_id
+            FROM {DbNames.Factura}
+            WHERE DATE(DATE_SUB(fecha_emision, INTERVAL 4 HOUR)) = @fecha
+            ORDER BY usuario_id;
+            """;
+        cmd.Parameters.AddWithValue("@fecha", fecha.ToDateTime(TimeOnly.MinValue));
+
+        var ids = new List<long>();
+        using var reader = await cmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+            ids.Add(reader.GetInt64("usuario_id"));
+        return ids;
+    }
+
     /// <summary>Cajeros con actividad en el día (para el selector del Supervisor/Admin).</summary>
     public async Task<List<(long Id, string Nombre)>> ObtenerCajerosAsync(CancellationToken ct = default)
     {

@@ -47,6 +47,15 @@ public class AjustesLocales
     public int MinutosInactividadLogout { get; set; } = 30;   // 0 = nunca
     public bool RequierePasswordOperacionesSensibles { get; set; } = true;
 
+    // Cierre automático del cuadre de caja (pedido Yuber 2026-07-12).
+    // A la hora indicada, la app cierra el cuadre del día de todos los cajeros
+    // con ventas. Es por equipo: se activa en la PC que queda encendida.
+    public bool CierreAutomaticoActivo { get; set; }
+    /// <summary>Hora del día de negocio (0–23) en que se cierra la caja.</summary>
+    public int CierreAutomaticoHora { get; set; } = 22;
+    /// <summary>Último día de negocio ya cerrado automáticamente (evita repetir).</summary>
+    public DateOnly? UltimoCierreAutomatico { get; set; }
+
     private static readonly string Ruta = Path.Combine(AppContext.BaseDirectory, "ajustes.json");
     private static readonly JsonSerializerOptions Opciones = new() { WriteIndented = true };
 

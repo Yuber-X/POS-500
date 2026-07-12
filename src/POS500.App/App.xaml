@@ -55,6 +55,9 @@
       <DataTemplate DataType="{x:Type vm:CuadreViewModel}">
         <views:CuadreView />
       </DataTemplate>
+      <DataTemplate DataType="{x:Type vm:UsuariosViewModel}">
+        <views:UsuariosView />
+      </DataTemplate>
       <DataTemplate DataType="{x:Type vm:ConfiguracionViewModel}">
         <views:ConfiguracionView />
       </DataTemplate>

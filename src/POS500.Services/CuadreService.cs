@@ -40,6 +40,46 @@ public class CuadreService
         return _cuadres.CalcularAsync(usuarioId, fecha, ct);
     }
 
+    /// <summary>
+    /// Cuadre GENERAL del día (pedido Yuber 2026-07-12): desglose de todos los
+    /// cajeros en una sola vista. Exige 'cuadre_todos' — un Cajero solo ve el suyo.
+    /// </summary>
+    public Task<CuadreGeneral> CalcularGeneralAsync(DateOnly fecha, CancellationToken ct = default)
+    {
+        if (!PuedeVerTodos)
+            throw new InvalidOperationException(
+                "Solo un Supervisor o Administrador puede ver el cuadre general.");
+
+        return _cuadres.CalcularGeneralAsync(fecha, ct);
+    }
+
+    /// <summary>
+    /// Cierra de una vez los turnos pendientes del día (botón del cuadre general
+    /// y cierre automático). Los ya cerrados se saltan: nunca se duplica.
+    /// Devuelve cuántos se cerraron.
+    /// </summary>
+    public async Task<int> CerrarPendientesDelDiaAsync(DateOnly fecha, CancellationToken ct = default)
+    {
+        if (!PuedeVerTodos)
+            throw new InvalidOperationException(
+                "Solo un Supervisor o Administrador puede cerrar la caja de todos.");
+
+        var general = await _cuadres.CalcularGeneralAsync(fecha, ct);
+        var cerrados = 0;
+        foreach (var cuadre in general.PorCajero.Where(c => !c.YaCerrado))
+        {
+            await _cuadres.CerrarAsync(cuadre, ct);
+            cerrados++;
+        }
+
+        if (cerrados > 0)
+            await _auditoria.RegistrarAsync(AccionAuditoria.Crear, DbNames.CuadreCaja, null,
+                $"Cierre general del {fecha:dd/MM/yyyy}: {cerrados} cajero(s), " +
+                $"total {general.TotalVendido:0.00}", ct);
+
+        return cerrados;
+    }
+
     /// <summary>Cierra el turno: lo persiste (ya no cambia) y lo audita.</summary>
     public async Task CerrarAsync(CuadreResumen cuadre, CancellationToken ct = default)
     {

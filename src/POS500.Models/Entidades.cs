@@ -235,6 +235,33 @@ public record ReporteVentas(
     IReadOnlyList<ProductoRanking> TopProductos,
     IReadOnlyList<VendedorRanking> PorCajero);
 
+/// <summary>
+/// Cuadre GENERAL del día: el desglose de cada cajero + los totales del negocio
+/// (pedido Yuber 2026-07-12). Es la vista por defecto del módulo.
+/// </summary>
+public record CuadreGeneral(
+    DateOnly Fecha,
+    IReadOnlyList<CuadreResumen> PorCajero,
+    int TotalFacturas,
+    decimal TotalVendido,
+    decimal TotalEfectivo,
+    decimal TotalTarjeta,
+    decimal TotalTransferencia,
+    decimal TotalMixto,
+    int FacturasAnuladas,
+    decimal MontoAnulado)
+{
+    public bool TodosCerrados => PorCajero.Count > 0 && PorCajero.All(c => c.YaCerrado);
+    public bool HayPendientes => PorCajero.Any(c => !c.YaCerrado);
+}
+
+/// <summary>Tamaño del papel para imprimir el cierre de caja.</summary>
+public enum TamanoImpresion
+{
+    Ticket80mm,
+    Carta
+}
+
 /// <summary>Filtros del visor de Historial (auditoría).</summary>
 public record FiltroAuditoria(
     DateOnly? Desde,

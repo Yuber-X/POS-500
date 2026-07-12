@@ -3,13 +3,27 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
   <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
-    <StackPanel MaxWidth="720" HorizontalAlignment="Left">
+    <StackPanel MaxWidth="740" HorizontalAlignment="Left">
 
-      <!-- ===== Datos del negocio (se imprimen en el ticket) ===== -->
+      <!-- ===== Apariencia ===== -->
+      <Border Style="{DynamicResource Card}" Padding="24" Margin="0,0,0,16">
+        <StackPanel>
+          <TextBlock Text="Apariencia" Style="{DynamicResource Texto.Titulo3}" />
+          <TextBlock Text="Agranda toda la interfaz —incluidos los títulos de las columnas— sin reiniciar la aplicación."
+                     Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,16" />
+
+          <TextBlock Text="Tamaño del texto" Style="{DynamicResource Input.Label}" />
+          <ComboBox Width="220" HorizontalAlignment="Left"
+                    ItemsSource="{Binding Tamanos}"
+                    SelectedItem="{Binding TamanoTextoSeleccionado}" />
+        </StackPanel>
+      </Border>
+
+      <!-- ===== Datos del negocio ===== -->
       <Border Style="{DynamicResource Card}" Padding="24" Margin="0,0,0,16">
         <StackPanel>
           <TextBlock Text="Datos del negocio" Style="{DynamicResource Texto.Titulo3}" />
-          <TextBlock Text="Aparecen en el encabezado de cada factura impresa."
+          <TextBlock Text="Aparecen en el encabezado de cada factura y del cierre de caja."
                      Style="{DynamicResource Texto.Caption}" Margin="0,4,0,16" />
 
           <TextBlock Text="Nombre del negocio" Style="{DynamicResource Input.Label}" />
@@ -26,7 +40,7 @@
               <TextBlock Text="RNC (opcional)" Style="{DynamicResource Input.Label}" />
               <TextBox Style="{DynamicResource Input.Texto}"
                        Text="{Binding Rnc, UpdateSourceTrigger=PropertyChanged}"
-                       ToolTip="Si lo dejas vacío, no se imprime en el ticket." />
+                       ToolTip="Si lo dejas vacío, no se imprime." />
             </StackPanel>
             <StackPanel Grid.Column="2">
               <TextBlock Text="Teléfono" Style="{DynamicResource Input.Label}" />
@@ -48,12 +62,10 @@
           <TextBlock Text="Si desactivas el ITBIS, desaparece de la pantalla Vender y del ticket, y las facturas se emiten sin impuesto."
                      Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,16" />
 
-          <CheckBox Content="Cobrar ITBIS en las ventas"
-                    IsChecked="{Binding ItbisActivo}"
+          <CheckBox Content="Cobrar ITBIS en las ventas" IsChecked="{Binding ItbisActivo}"
                     FontSize="13" Foreground="{DynamicResource Brush.TextoPrincipal}" />
 
-          <Grid Margin="0,14,0,0"
-                IsEnabled="{Binding ItbisActivo}">
+          <Grid Margin="0,14,0,0" IsEnabled="{Binding ItbisActivo}">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="16" />
@@ -62,13 +74,11 @@
             <StackPanel Grid.Column="0">
               <TextBlock Text="Tasa de ITBIS (%)" Style="{DynamicResource Input.Label}" />
               <TextBox Style="{DynamicResource Input.Texto}"
-                       Text="{Binding ItbisTasaTexto, UpdateSourceTrigger=PropertyChanged}"
-                       ToolTip="18 es la tasa estándar en República Dominicana" />
+                       Text="{Binding ItbisTasaTexto, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
             <StackPanel Grid.Column="2">
               <TextBlock Text="Redondeo del total" Style="{DynamicResource Input.Label}" />
-              <ComboBox Height="40" FontSize="13"
-                        ItemsSource="{Binding Redondeos}"
+              <ComboBox ItemsSource="{Binding Redondeos}"
                         SelectedItem="{Binding RedondeoSeleccionado}" />
             </StackPanel>
           </Grid>
@@ -79,7 +89,7 @@
       <Border Style="{DynamicResource Card}" Padding="24" Margin="0,0,0,16">
         <StackPanel>
           <TextBlock Text="Ventas y facturación" Style="{DynamicResource Texto.Titulo3}" />
-          <TextBlock Text="Al desactivarlo, la pantalla Vender no pide cliente: las facturas salen como consumidor final e identificadas por su código de compra."
+          <TextBlock Text="Al desactivarlo, la pantalla Vender no pide cliente: las facturas salen como consumidor final."
                      Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,16" />
 
           <CheckBox Content="Mostrar selección de cliente en la pantalla Vender"
@@ -88,14 +98,14 @@
         </StackPanel>
       </Border>
 
-      <!-- ===== Impresión y ticket (por terminal) ===== -->
+      <!-- ===== Impresión y ticket ===== -->
       <Border Style="{DynamicResource Card}" Padding="24" Margin="0,0,0,16">
         <StackPanel>
           <TextBlock Text="Impresión y ticket" Style="{DynamicResource Texto.Titulo3}" />
-          <TextBlock Text="Al cobrar, el ticket se imprime solo. Activa la vista previa únicamente si quieres revisarlo antes de imprimir."
+          <TextBlock Text="Al cobrar, el ticket se imprime solo. Activa la vista previa solo si quieres revisarlo antes."
                      Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,16" />
 
-          <CheckBox Content="Mostrar vista previa antes de imprimir"
+          <CheckBox Content="Mostrar vista previa antes de imprimir el ticket de venta"
                     IsChecked="{Binding MostrarVistaPreviaTicket}"
                     FontSize="13" Foreground="{DynamicResource Brush.TextoPrincipal}" />
 
@@ -106,6 +116,92 @@
           <TextBlock Text="Mensaje al pie del ticket" Style="{DynamicResource Input.Label}" Margin="0,14,0,6" />
           <TextBox Style="{DynamicResource Input.Texto}"
                    Text="{Binding TicketPie, UpdateSourceTrigger=PropertyChanged}" />
+        </StackPanel>
+      </Border>
+
+      <!-- ===== Cierre de caja automático ===== -->
+      <Border Style="{DynamicResource Card}" Padding="24" Margin="0,0,0,16">
+        <StackPanel>
+          <TextBlock Text="Cierre de caja automático" Style="{DynamicResource Texto.Titulo3}" />
+          <TextBlock Text="A la hora indicada, esta computadora cierra el cuadre del día de todos los cajeros. Si la app está cerrada a esa hora, el cierre se hace al volver a abrirla."
+                     Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,16" />
+
+          <CheckBox Content="Cerrar la caja automáticamente cada día"
+                    IsChecked="{Binding CierreAutomaticoActivo}"
+                    FontSize="13" Foreground="{DynamicResource Brush.TextoPrincipal}" />
+
+          <StackPanel Margin="0,14,0,0" IsEnabled="{Binding CierreAutomaticoActivo}">
+            <TextBlock Text="Hora del cierre" Style="{DynamicResource Input.Label}" />
+            <ComboBox Width="180" HorizontalAlignment="Left" MaxDropDownHeight="260"
+                      ItemsSource="{Binding Horas}"
+                      SelectedItem="{Binding HoraCierreSeleccionada}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- ===== Respaldo de la base de datos ===== -->
+      <Border Style="{DynamicResource Card}" Padding="24" Margin="0,0,0,16">
+        <StackPanel>
+          <TextBlock Text="Respaldo de la base de datos" Style="{DynamicResource Texto.Titulo3}" />
+          <TextBlock Text="Es la forma correcta de cambiar de equipo: el respaldo conserva TODO (ventas, numeración de facturas, productos, clientes, usuarios e historial). Guárdalo en un USB o la nube."
+                     Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,16" />
+
+          <StackPanel Orientation="Horizontal">
+            <Button Content="Respaldar ahora" Style="{DynamicResource Boton.Primario}"
+                    Click="BotonRespaldar_Click"
+                    IsEnabled="{Binding Ocupado, Converter={StaticResource InversorBool}}" />
+            <Button Content="Restaurar desde archivo…" Style="{DynamicResource Boton.Secundario}"
+                    Margin="12,0,0,0" Click="BotonRestaurar_Click"
+                    IsEnabled="{Binding Ocupado, Converter={StaticResource InversorBool}}" />
+          </StackPanel>
+          <TextBlock Text="Restaurar reemplaza los datos actuales. Se pide doble confirmación."
+                     Style="{DynamicResource Texto.Caption}"
+                     Foreground="{DynamicResource Brush.Destructivo}" Margin="0,10,0,0" />
+        </StackPanel>
+      </Border>
+
+      <!-- ===== Exportación a Excel ===== -->
+      <Border Style="{DynamicResource Card}" Padding="24" Margin="0,0,0,16">
+        <StackPanel>
+          <TextBlock Text="Exportación a Excel" Style="{DynamicResource Texto.Titulo3}" />
+          <TextBlock Text="Genera un .xlsx con todos los datos (una hoja por tabla: clientes, productos, facturas, detalle, cuadres, usuarios e historial). Es para consultar y contabilizar; para migrar de equipo usa el respaldo."
+                     Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,16" />
+
+          <Button Content="Exportar ahora" Style="{DynamicResource Boton.Primario}"
+                  HorizontalAlignment="Left" Click="BotonExportar_Click"
+                  IsEnabled="{Binding Ocupado, Converter={StaticResource InversorBool}}" />
+
+          <Border BorderBrush="{DynamicResource Brush.BordeSutil}" BorderThickness="0,0.5,0,0"
+                  Margin="0,18,0,14" />
+
+          <CheckBox Content="Exportar automáticamente cada cierto tiempo"
+                    IsChecked="{Binding ExportAutomaticoActivo}"
+                    FontSize="13" Foreground="{DynamicResource Brush.TextoPrincipal}" />
+
+          <Grid Margin="0,14,0,0" IsEnabled="{Binding ExportAutomaticoActivo}">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="140" />
+              <ColumnDefinition Width="12" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="12" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+              <TextBlock Text="Cada (días)" Style="{DynamicResource Input.Label}" />
+              <TextBox Style="{DynamicResource Input.Texto}"
+                       Text="{Binding ExportCadaDiasTexto, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="Carpeta de destino" Style="{DynamicResource Input.Label}" />
+              <TextBox Style="{DynamicResource Input.Texto}" IsReadOnly="True"
+                       Text="{Binding ExportCarpeta}" />
+            </StackPanel>
+            <Button Grid.Column="4" Content="Elegir…" Style="{DynamicResource Boton.Secundario}"
+                    VerticalAlignment="Bottom" Click="BotonCarpeta_Click" />
+          </Grid>
+
+          <TextBlock Style="{DynamicResource Texto.Caption}" Margin="0,10,0,0"
+                     Text="{Binding UltimaExportacionTexto, StringFormat='Última exportación automática: {0}'}" />
         </StackPanel>
       </Border>
 

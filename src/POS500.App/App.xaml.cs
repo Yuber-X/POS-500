@@ -48,13 +48,22 @@ public partial class App : Application
             var ajustes = _servicios.GetRequiredService<POS500.Common.AjustesLocales>();
             var mainVm = _servicios.GetRequiredService<MainViewModel>();
 
+            // Tamaño de texto guardado + reacción a cambios desde Configuración
             shell.AplicarEscala(ajustes.FactorEscala);
+            _servicios.GetRequiredService<ConfiguracionViewModel>().EscalaCambiada += shell.AplicarEscala;
+
             mainVm.Inicializar();   // permisos del usuario → sidebar + página inicial
 
             MainWindow = shell;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             shell.Show();
             login.Close();
+
+            // Export automático a Excel (si está activo y toca) — en segundo plano
+            _ = _servicios.GetRequiredService<ExportacionService>().EjecutarAutomaticoSiTocaAsync(ajustes);
+
+            // Cierre automático de caja a la hora configurada
+            _servicios.GetRequiredService<CierreAutomatico>().Iniciar();
         };
 
         login.Show();
@@ -81,7 +90,12 @@ public partial class App : Application
         main.RegistrarPagina(Pagina.Panel, _servicios.GetRequiredService<PanelViewModel>());
         main.RegistrarPagina(Pagina.Reportes, _servicios.GetRequiredService<ReportesViewModel>());
         main.RegistrarPagina(Pagina.Cuadre, _servicios.GetRequiredService<CuadreViewModel>());
+        main.RegistrarPagina(Pagina.Usuarios, _servicios.GetRequiredService<UsuariosViewModel>());
         main.RegistrarPagina(Pagina.Configuracion, _servicios.GetRequiredService<ConfiguracionViewModel>());
+
+        // Cuadre: el cierre SIEMPRE se previsualiza antes de imprimir
+        var cuadre = _servicios.GetRequiredService<CuadreViewModel>();
+        cuadre.ImpresionSolicitada += (cierre, tamano) => MostrarCierre(cierre, tamano);
 
         // Comprobantes: reimprimir usa el MISMO ticket que la venta original
         var comprobantes = _servicios.GetRequiredService<ComprobantesViewModel>();
@@ -175,6 +189,34 @@ public partial class App : Application
                 $"La factura {factura.NumeroFactura} está registrada, pero no se pudo " +
                 $"generar el ticket.\n\n{ex.Message}", "POS-500",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    /// <summary>
+    /// Vista previa imprimible del cierre de caja. A diferencia del ticket de
+    /// venta, el cierre SIEMPRE se muestra antes de imprimir (pedido de Yuber)
+    /// y respeta el tamaño de papel elegido (80mm o carta).
+    /// </summary>
+    private void MostrarCierre(POS500.Models.CuadreGeneral cierre, POS500.Models.TamanoImpresion tamano)
+    {
+        try
+        {
+            var negocio = _servicios!.GetRequiredService<ConfiguracionNegocioService>().Actual;
+            var visual = POS500.Printing.CierreVisualFactory.Crear(
+                cierre, negocio, POS500.Common.SesionActual.Nombre, tamano);
+
+            new VistaPreviaWindow(visual,
+                $"Cierre de caja — {cierre.Fecha:dd/MM/yyyy}",
+                $"Cierre {cierre.Fecha:yyyy-MM-dd}")
+            {
+                Owner = MainWindow
+            }.ShowDialog();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Error generando el cierre de caja");
+            MessageBox.Show($"No se pudo generar el cierre.\n\n{ex.Message}", "POS-500",
+                MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -301,6 +343,7 @@ public partial class App : Application
         servicios.AddSingleton<ConfiguracionNegocioRepository>();
         servicios.AddSingleton<CuadreRepository>();
         servicios.AddSingleton<AnaliticaRepository>();
+        servicios.AddSingleton<ExportacionRepository>();
 
         // Services
         servicios.AddSingleton<AuditoriaService>();
@@ -312,6 +355,11 @@ public partial class App : Application
         servicios.AddSingleton<FacturaService>();
         servicios.AddSingleton<CuadreService>();
         servicios.AddSingleton<AnaliticaService>();
+        servicios.AddSingleton<ExportacionService>();
+        servicios.AddSingleton(sp =>
+            new RespaldoService(sp.GetRequiredService<ConexionFactory>().CadenaConexion));
+        servicios.AddSingleton<CierreAutomatico>();
+        servicios.AddSingleton<UsuarioService>();
         servicios.AddSingleton(POS500.Common.AjustesLocales.Cargar());
         servicios.AddSingleton<POS500.Common.IDialogService, DialogService>();
 
@@ -329,6 +377,7 @@ public partial class App : Application
         servicios.AddSingleton<CuadreViewModel>();
         servicios.AddSingleton<PanelViewModel>();
         servicios.AddSingleton<ReportesViewModel>();
+        servicios.AddSingleton<UsuariosViewModel>();
         servicios.AddSingleton<ConfiguracionViewModel>();
 
         // Views

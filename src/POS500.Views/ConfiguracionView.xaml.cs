@@ -1,6 +1,71 @@
+using System.Windows;
+using System.Windows.Controls;
+using Microsoft.Win32;
+using POS500.Common;
+using POS500.ViewModels;
+
 namespace POS500.Views;
 
-public partial class ConfiguracionView : System.Windows.Controls.UserControl
+/// <summary>
+/// Code-behind de SOLO UI: los diálogos de archivo/carpeta (elegir dónde
+/// guardar el respaldo o el Excel). La lógica vive en el ViewModel.
+/// </summary>
+public partial class ConfiguracionView : UserControl
 {
     public ConfiguracionView() => InitializeComponent();
+
+    private ConfiguracionViewModel? Vm => DataContext as ConfiguracionViewModel;
+
+    private async void BotonRespaldar_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null) return;
+
+        var dialogo = new SaveFileDialog
+        {
+            Title = "Guardar respaldo de la base de datos",
+            Filter = "Respaldo SQL (*.sql)|*.sql",
+            FileName = $"POS500_Respaldo_{FechaNegocio.Hoy:yyyy-MM-dd}.sql"
+        };
+        if (dialogo.ShowDialog() == true)
+            await Vm.RespaldarAsync(dialogo.FileName);
+    }
+
+    private async void BotonRestaurar_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null) return;
+
+        var dialogo = new OpenFileDialog
+        {
+            Title = "Elegir el archivo de respaldo a restaurar",
+            Filter = "Respaldo SQL (*.sql)|*.sql"
+        };
+        if (dialogo.ShowDialog() == true)
+            await Vm.RestaurarAsync(dialogo.FileName);
+    }
+
+    private async void BotonExportar_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null) return;
+
+        var dialogo = new SaveFileDialog
+        {
+            Title = "Exportar todos los datos a Excel",
+            Filter = "Libro de Excel (*.xlsx)|*.xlsx",
+            FileName = $"POS500_Export_{FechaNegocio.Hoy:yyyy-MM-dd}.xlsx"
+        };
+        if (dialogo.ShowDialog() == true)
+            await Vm.ExportarAhoraAsync(dialogo.FileName);
+    }
+
+    private void BotonCarpeta_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null) return;
+
+        var dialogo = new OpenFolderDialog
+        {
+            Title = "Carpeta donde guardar las exportaciones automáticas"
+        };
+        if (dialogo.ShowDialog() == true)
+            Vm.EstablecerCarpetaExport(dialogo.FolderName);
+    }
 }

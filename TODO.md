@@ -51,11 +51,20 @@
 - [ ] Prueba manual de Yuber: ver panel con ventas del día y generar un reporte del mes
 - [ ] Exportar reporte a Excel → llega en Fase 6 con ExportacionService
 
-## Fase 6 — Administración y Configuración
-- [ ] Admin de Usuarios (CRUD + rol + overrides)
-- [ ] Configuración completa (11 secciones §8) — **módulo EXCLUSIVO de Admin**
-- [ ] Definir dónde queda "cambiar mi contraseña" para roles no-Admin (BLOCKERS #1)
-- [ ] Tabla `configuracion_negocio` + singleton
+## Fase 6 — Administración y Configuración (COMPLETA salvo prueba manual)
+- [x] Admin de Usuarios (solo Admin): crear empleados, restablecer contraseñas sin saber la anterior, activar/desactivar, cambiar rol
+- [x] Permisos por usuario editables desde la misma pantalla: el rol siembra los permisos por defecto (triggers del POS-400) y el Admin marca/desmarca para limitar quién edita o elimina productos y clientes
+- [x] Protecciones: el Admin no puede desactivarse ni quitarse sus permisos de administración
+- [x] Configuración: Apariencia (tamaño de texto — escala TODA la UI incluidos los encabezados de tabla), Respaldo/Restauración (mysqldump, para migrar de equipo), Exportación a Excel manual y automática (idéntica a PrestControl), Cierre automático de caja a una hora
+- [x] Tabla `configuracion_negocio` + singleton (ya estaba desde Fase 3)
+- [ ] BLOCKERS #1 resuelto: solo el Admin cambia contraseñas (regla de Yuber 2026-07-12) — ya no hace falta "cambiar mi contraseña" para no-Admin
+- [ ] Prueba manual de Yuber: crear un cajero, limitarle permisos, entrar con él
+
+## Extras pedidos por Yuber (2026-07-12) — HECHOS
+- [x] ComboBox y DatePicker modernos (texto centrado, bordes redondeados)
+- [x] Cuadre GENERAL por defecto (desglose de todos los cajeros) + cerrar todos los turnos de una vez
+- [x] Cierre de caja: vista previa SIEMPRE antes de imprimir + elegir tamaño (ticket 80mm u hoja carta)
+- [x] Cierre automático a la hora que elija el Admin (activable en Configuración)
 
 ## Fase 7 — Empaquetado
 - [ ] Instalador Inno Setup, INSTALL.md, MANUAL.md

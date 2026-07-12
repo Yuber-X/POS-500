@@ -4,6 +4,36 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hor
 
 ## [Unreleased]
 
+### Added — Fase 6: Administración y Configuración (2026-07-12)
+- **Admin de Usuarios** (SOLO Admin, regla de Yuber): crear empleados, **restablecer contraseñas
+  sin conocer la anterior**, activar/desactivar y cambiar rol. Protecciones: el Admin no puede
+  desactivarse a sí mismo ni quitarse los permisos de administración (quedaría fuera del sistema).
+- **Permisos por usuario desde la misma pantalla**: el rol siembra los permisos por defecto
+  (triggers heredados del POS-400) y el Admin marca/desmarca casillas para afinar — por ejemplo
+  quitarle a un Supervisor la edición de productos, o darle a un Cajero la anulación de facturas.
+  Cada cambio queda auditado con el detalle (+[permisos añadidos] / -[quitados]).
+- **Configuración ampliada** con las funciones de PrestControl:
+  - *Apariencia*: tamaño de texto Pequeño/Mediano/Grande, se aplica al instante y **escala toda la
+    interfaz, incluidos los encabezados de las tablas**.
+  - *Respaldo*: respaldar y restaurar la base de datos (mysqldump/mysql, contraseña por `MYSQL_PWD`,
+    nunca en la línea de comandos). Es el camino para **cambiar de equipo** conservando todo.
+    Restaurar pide doble confirmación.
+  - *Exportación a Excel*: manual y **automática cada N días** a una carpeta elegida (idéntica a
+    PrestControl). Una hoja por tabla; `password_hash` jamás se exporta.
+  - *Cierre de caja automático*: a la hora que elija el Admin, la app cierra el cuadre del día de
+    todos los cajeros. Si estaba cerrada a esa hora, el cierre ocurre al volver a abrirla.
+- **Cuadre general** (nuevo, por defecto): desglose de TODOS los cajeros en una sola vista con los
+  totales del negocio, y botón para cerrar todos los turnos pendientes de una vez.
+- **Impresión del cierre**: SIEMPRE con vista previa antes de imprimir y con tamaño elegible
+  (ticket 80mm u hoja carta), con espacio para la firma del responsable.
+- 16 tests nuevos (95 en total): permisos por rol y overrides, contraseñas hasheadas, el Cajero no
+  puede administrar, el Admin no puede autobloquearse, cuadre general y cierre sin duplicar.
+
+### Changed
+- **ComboBox y DatePicker modernos**: el template por defecto de WPF se veía como Windows Forms
+  (rectangular, gris, texto a la izquierda). Ahora bordes redondeados, hover indigo, chevron que
+  se invierte al abrir, popup con sombra y **texto centrado** en la caja y en cada opción.
+
 ### Added — Fase 5 (Analítica, 2026-07-12)
 - **Panel** (permiso `panel`): KPIs de ventas de hoy, ventas del mes con **variación vs. mes
   anterior**, ticket promedio y alertas de inventario (por caducar + stock bajo, con los umbrales

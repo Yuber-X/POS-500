@@ -9,31 +9,41 @@ using Serilog;
 namespace POS500.ViewModels;
 
 /// <summary>
-/// Configuración — EXCLUSIVA del rol Admin (regla Yuber 2026-07-11: no aparece
-/// en el sidebar de los demás roles).
+/// Configuración — EXCLUSIVA del rol Admin (regla Yuber 2026-07-11).
 ///
-/// Secciones implementadas (pedidos de Yuber 2026-07-12):
-///  · Datos del negocio  → nombre y RNC editables; se reflejan en el ticket.
-///  · Cálculos e impuestos → ITBIS activable/desactivable + tasa.
-///  · Ventas y facturación → mostrar/ocultar el cliente en Vender.
-///  · Impresión y ticket → vista previa al cobrar (OFF por defecto = imprime directo).
-/// Las demás secciones de la spec §8 (respaldo, Excel, apariencia, contraseña)
-/// llegan en la Fase 6.
+/// Secciones:
+///  · Apariencia            → tamaño de texto (escala TODA la UI, incluidos los
+///                            encabezados de las tablas).
+///  · Datos del negocio     → nombre y RNC (opcional); salen en el ticket.
+///  · Cálculos e impuestos  → ITBIS activable + tasa + redondeo.
+///  · Ventas y facturación  → mostrar/ocultar cliente en Vender.
+///  · Impresión y ticket    → vista previa al cobrar (OFF = imprime directo).
+///  · Cierre de caja        → cierre automático a una hora del día.
+///  · Respaldo              → respaldar/restaurar la BD (migrar de equipo).
+///  · Exportación a Excel   → manual y automática cada N días.
 ///
-/// Dos capas de persistencia: negocio → BD (configuracion_negocio);
-/// preferencias del equipo → ajustes.json (AjustesLocales).
+/// Dos capas: negocio → BD (configuracion_negocio); preferencias del equipo →
+/// ajustes.json (AjustesLocales).
 /// </summary>
 public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
 {
     private static readonly CultureInfo CulturaDo = CultureInfo.GetCultureInfo("es-DO");
+
     private readonly ConfiguracionNegocioService _config;
+    private readonly RespaldoService _respaldos;
+    private readonly ExportacionService _exportacion;
     private readonly AjustesLocales _ajustes;
     private readonly IDialogService _dialogos;
 
-    public ConfiguracionViewModel(ConfiguracionNegocioService config,
-        AjustesLocales ajustes, IDialogService dialogos)
+    /// <summary>El shell reescala la UI cuando cambia el tamaño de texto.</summary>
+    public event Action<double>? EscalaCambiada;
+
+    public ConfiguracionViewModel(ConfiguracionNegocioService config, RespaldoService respaldos,
+        ExportacionService exportacion, AjustesLocales ajustes, IDialogService dialogos)
     {
         _config = config;
+        _respaldos = respaldos;
+        _exportacion = exportacion;
         _ajustes = ajustes;
         _dialogos = dialogos;
 
@@ -44,13 +54,30 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
             new Opcion<ModoRedondeo>(ModoRedondeo.Arriba, "Siempre hacia arriba")
         ];
         _redondeoSeleccionado = Redondeos[0];
+
+        Tamanos =
+        [
+            new Opcion<TamanoTexto>(TamanoTexto.Pequeno, "Pequeño"),
+            new Opcion<TamanoTexto>(TamanoTexto.Mediano, "Mediano"),
+            new Opcion<TamanoTexto>(TamanoTexto.Grande, "Grande")
+        ];
+        _tamanoTextoSeleccionado = Tamanos[0];
+
+        Horas = [.. Enumerable.Range(0, 24).Select(h =>
+            new Opcion<int>(h, DateTime.Today.AddHours(h).ToString("hh:mm tt", CulturaDo)))];
+        _horaCierreSeleccionada = Horas[22];
     }
 
     public IReadOnlyList<Opcion<ModoRedondeo>> Redondeos { get; }
+    public IReadOnlyList<Opcion<TamanoTexto>> Tamanos { get; }
+    public IReadOnlyList<Opcion<int>> Horas { get; }
+
+    // --- Apariencia (ajustes.json) ---
+    [ObservableProperty] private Opcion<TamanoTexto> _tamanoTextoSeleccionado;
 
     // --- Datos del negocio (BD) ---
     [ObservableProperty] private string _nombreNegocio = string.Empty;
-    [ObservableProperty] private string _rnc = string.Empty;          // opcional
+    [ObservableProperty] private string _rnc = string.Empty;
     [ObservableProperty] private string _direccion = string.Empty;
     [ObservableProperty] private string _telefono = string.Empty;
 
@@ -59,13 +86,23 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
     [ObservableProperty] private string _itbisTasaTexto = "18";
     [ObservableProperty] private Opcion<ModoRedondeo> _redondeoSeleccionado;
 
-    // --- Ventas y facturación (BD) ---
+    // --- Ventas (BD) ---
     [ObservableProperty] private bool _mostrarClienteEnVenta = true;
 
-    // --- Impresión y ticket (ajustes.json, por terminal) ---
+    // --- Impresión (ajustes.json) ---
     [ObservableProperty] private bool _mostrarVistaPreviaTicket;
     [ObservableProperty] private string _copiasTicketTexto = "1";
     [ObservableProperty] private string _ticketPie = string.Empty;
+
+    // --- Cierre automático de caja (ajustes.json) ---
+    [ObservableProperty] private bool _cierreAutomaticoActivo;
+    [ObservableProperty] private Opcion<int> _horaCierreSeleccionada;
+
+    // --- Exportación a Excel (ajustes.json) ---
+    [ObservableProperty] private bool _exportAutomaticoActivo;
+    [ObservableProperty] private string _exportCadaDiasTexto = "30";
+    [ObservableProperty] private string _exportCarpeta = string.Empty;
+    [ObservableProperty] private string _ultimaExportacionTexto = "Nunca";
 
     [ObservableProperty] private string _mensajeError = string.Empty;
     [ObservableProperty] private string _mensajeExito = string.Empty;
@@ -83,13 +120,28 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
         RedondeoSeleccionado = Redondeos.First(r => r.Valor == cfg.Redondeo);
         MostrarClienteEnVenta = cfg.MostrarClienteEnVenta;
 
+        TamanoTextoSeleccionado = Tamanos.First(t => t.Valor == _ajustes.TamanoTexto);
         MostrarVistaPreviaTicket = _ajustes.MostrarVistaPreviaTicket;
         CopiasTicketTexto = _ajustes.CopiasTicket.ToString(CulturaDo);
         TicketPie = _ajustes.TicketPie ?? string.Empty;
 
+        CierreAutomaticoActivo = _ajustes.CierreAutomaticoActivo;
+        HoraCierreSeleccionada = Horas[Math.Clamp(_ajustes.CierreAutomaticoHora, 0, 23)];
+
+        ExportAutomaticoActivo = _ajustes.ExportAutomaticoActivo;
+        ExportCadaDiasTexto = _ajustes.ExportAutomaticoCadaDias.ToString(CulturaDo);
+        ExportCarpeta = _ajustes.ExportAutomaticoCarpeta ?? string.Empty;
+        UltimaExportacionTexto = _ajustes.UltimaExportacionUtc is { } u
+            ? FechaNegocio.AUtcLocal(u).ToString("dd/MM/yyyy hh:mm tt", CulturaDo)
+            : "Nunca";
+
         MensajeError = MensajeExito = string.Empty;
         return Task.CompletedTask;
     }
+
+    // ------------------------------------------------------------------
+    // Guardar
+    // ------------------------------------------------------------------
 
     [RelayCommand]
     private async Task GuardarAsync()
@@ -107,9 +159,17 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
             MensajeError = "Las copias del ticket deben ser 1, 2 o 3.";
             return;
         }
+        if (!int.TryParse(ExportCadaDiasTexto, NumberStyles.Integer, CulturaDo, out var dias) || dias < 1)
+        {
+            MensajeError = "El export automático debe correr cada 1 día o más.";
+            return;
+        }
+        if (ExportAutomaticoActivo && string.IsNullOrWhiteSpace(ExportCarpeta))
+        {
+            MensajeError = "Elige la carpeta donde se guardarán los archivos de Excel.";
+            return;
+        }
 
-        // Se parte de la configuración vigente para NO tocar lo que esta
-        // pantalla todavía no edita (numeración, moneda, logo…)
         var actual = _config.Actual;
         var nueva = new ConfiguracionNegocio
         {
@@ -135,12 +195,24 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
             Ocupado = true;
             await _config.GuardarAsync(nueva);
 
+            var escalaAnterior = _ajustes.FactorEscala;
+            _ajustes.TamanoTexto = TamanoTextoSeleccionado.Valor;
             _ajustes.MostrarVistaPreviaTicket = MostrarVistaPreviaTicket;
             _ajustes.CopiasTicket = copias;
             _ajustes.TicketPie = string.IsNullOrWhiteSpace(TicketPie) ? null : TicketPie.Trim();
+            _ajustes.CierreAutomaticoActivo = CierreAutomaticoActivo;
+            _ajustes.CierreAutomaticoHora = HoraCierreSeleccionada.Valor;
+            _ajustes.ExportAutomaticoActivo = ExportAutomaticoActivo;
+            _ajustes.ExportAutomaticoCadaDias = dias;
+            _ajustes.ExportAutomaticoCarpeta =
+                string.IsNullOrWhiteSpace(ExportCarpeta) ? null : ExportCarpeta.Trim();
             _ajustes.Guardar();
 
-            MensajeExito = "Configuración guardada. Los cambios ya se aplican en Vender y en el ticket.";
+            // El tamaño de texto se aplica al instante (sin reiniciar la app)
+            if (Math.Abs(_ajustes.FactorEscala - escalaAnterior) > 0.001)
+                EscalaCambiada?.Invoke(_ajustes.FactorEscala);
+
+            MensajeExito = "Configuración guardada.";
         }
         catch (ArgumentException ex)
         {
@@ -159,4 +231,84 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
 
     [RelayCommand]
     private async Task DescartarAsync() => await RefrescarAsync();
+
+    // ------------------------------------------------------------------
+    // Respaldo / restauración (la View provee las rutas con los diálogos)
+    // ------------------------------------------------------------------
+
+    public async Task RespaldarAsync(string rutaDestino)
+    {
+        try
+        {
+            Ocupado = true;
+            MensajeError = MensajeExito = string.Empty;
+            await _respaldos.RespaldarAsync(rutaDestino);
+            _dialogos.Informar("Respaldo completado",
+                $"Se guardó en:\n{rutaDestino}\n\n" +
+                "Guarda este archivo en un USB o la nube: con él puedes restaurar " +
+                "todo el sistema en otro equipo.");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Error respaldando la base de datos");
+            _dialogos.MostrarError("Respaldo", ex.Message);
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
+    public async Task RestaurarAsync(string rutaArchivo)
+    {
+        // Doble confirmación: es destructivo (patrón PrestControl)
+        if (!_dialogos.Confirmar("Restaurar respaldo",
+                "Vas a REEMPLAZAR todos los datos actuales (ventas, productos, clientes, usuarios) " +
+                "por los del archivo de respaldo.\n\n¿Continuar?"))
+            return;
+        if (!_dialogos.Confirmar("Confirmación final",
+                "Esta acción NO se puede deshacer y los datos actuales se perderán.\n\n" +
+                "¿Restaurar de todas formas?"))
+            return;
+
+        try
+        {
+            Ocupado = true;
+            await _respaldos.RestaurarAsync(rutaArchivo);
+            await _config.CargarAsync();
+            _dialogos.Informar("Restauración completada",
+                "Los datos fueron restaurados. Cierra y vuelve a abrir POS-500 " +
+                "para que todas las pantallas se actualicen.");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Error restaurando la base de datos");
+            _dialogos.MostrarError("Restaurar", ex.Message);
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
+    public async Task ExportarAhoraAsync(string rutaDestino)
+    {
+        try
+        {
+            Ocupado = true;
+            await _exportacion.ExportarAsync(rutaDestino);
+            _dialogos.Informar("Exportación completada", $"Se guardó en:\n{rutaDestino}");
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Error exportando a Excel");
+            _dialogos.MostrarError("Exportar a Excel", ex.Message);
+        }
+        finally
+        {
+            Ocupado = false;
+        }
+    }
+
+    public void EstablecerCarpetaExport(string carpeta) => ExportCarpeta = carpeta;
 }
