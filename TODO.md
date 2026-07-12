@@ -28,6 +28,13 @@
 - [x] docs/ITBIS.md con la matemática completa
 - [ ] Prueba manual de Yuber: vender con y sin cliente, escanear código, ticket
 
+## Ajustes pedidos por Yuber (2026-07-12) — HECHOS
+- [x] Al cobrar, el ticket se IMPRIME SOLO (sin diálogo). Vista previa opcional en Configuración (OFF por defecto); si la impresora falla, se abre la vista previa para reintentar
+- [x] Espacio entre el nombre del producto y el "stock: N" en el buscador de Vender
+- [x] Nombre del negocio y RNC (opcional) editables en Configuración → se reflejan en el ticket
+- [x] ITBIS activable/desactivable: al apagarlo desaparece de Vender y del ticket, y las facturas se emiten con itbis=0 e itbis_tasa=0
+- [x] Pantalla Configuración (solo Admin) creada con 4 secciones: Datos del negocio · Cálculos e impuestos · Ventas y facturación · Impresión y ticket
+
 ## Fase 4 — Operaciones
 - [ ] Buscar Comprobante (+reimpresión), Cuadre de Caja, Anulación con permiso
 

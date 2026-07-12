@@ -10,6 +10,7 @@ namespace POS500.Data.Tests;
 /// TRIGGERS (bloques DELIMITER) y el seed de roles/permisos también debe
 /// ejecutarse. Requiere MySQL80 local con credenciales Dev (root/root).
 /// </summary>
+[Collection(ColeccionIntegracion.Nombre)]
 public class VerificadorBaseDatosTests : IAsyncLifetime
 {
     private const string CadenaServidor = "Server=localhost;Port=3306;Uid=root;Pwd=root;";

@@ -72,6 +72,7 @@ public partial class VenderViewModel : ObservableObject, IPaginaAsincrona
     [ObservableProperty] private Opcion<MetodoPagoFactura> _metodoSeleccionado;
     [ObservableProperty] private string _efectivoTexto = string.Empty;
     [ObservableProperty] private bool _mostrarCliente = true;
+    [ObservableProperty] private bool _mostrarItbis = true;
     [ObservableProperty] private decimal _subtotal;
     [ObservableProperty] private decimal _itbis;
     [ObservableProperty] private decimal _total;
@@ -95,7 +96,9 @@ public partial class VenderViewModel : ObservableObject, IPaginaAsincrona
         try
         {
             MostrarCliente = _config.Actual.MostrarClienteEnVenta;
+            MostrarItbis = _config.Actual.ItbisActivo;
             ItbisEtiqueta = $"ITBIS ({_config.Actual.ItbisTasa:0.##}%)";
+            Recalcular();   // por si cambió la tasa/activación desde Configuración
             _catalogo = await _productos.ObtenerTodosAsync();
 
             if (MostrarCliente)
@@ -204,7 +207,7 @@ public partial class VenderViewModel : ObservableObject, IPaginaAsincrona
     private void Recalcular()
     {
         var totales = VentaService.CalcularTotales(
-            LineasActuales(), _config.Actual.ItbisTasa, _config.Actual.Redondeo);
+            LineasActuales(), _config.Actual.ItbisTasaEfectiva, _config.Actual.Redondeo);
         Subtotal = totales.Subtotal;
         Itbis = totales.Itbis;
         Total = totales.Total;

@@ -93,7 +93,10 @@ public class ConfiguracionNegocio
     public string? Telefono { get; set; }
     public string? Email { get; set; }
     public string? LogoRuta { get; set; }
+    public bool ItbisActivo { get; set; } = true;   // OFF: sin ITBIS en venta ni ticket
     public decimal ItbisTasa { get; set; } = 18.00m;
+    /// <summary>Tasa que realmente se aplica al vender (0 si el ITBIS está apagado).</summary>
+    public decimal ItbisTasaEfectiva => ItbisActivo ? ItbisTasa : 0m;
     public ModoRedondeo Redondeo { get; set; } = ModoRedondeo.Centavo;
     public string MonedaSimbolo { get; set; } = "RD$";
     public string FormatoMiles { get; set; } = "coma";

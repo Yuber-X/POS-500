@@ -13,6 +13,7 @@ namespace POS500.Data.Tests;
 /// spec §11: venta simple, stock insuficiente sin persistir nada, y emisión
 /// concurrente con números distintos.
 /// </summary>
+[Collection(ColeccionIntegracion.Nombre)]
 public class FlujoVentaTests : IAsyncLifetime
 {
     private const string CadenaServidor = "Server=localhost;Port=3306;Uid=root;Pwd=root;";
@@ -32,7 +33,7 @@ public class FlujoVentaTests : IAsyncLifetime
 
         var factory = new ConexionFactory(CadenaTest);
         var auditoria = new AuditoriaService(new AuditoriaRepository(factory));
-        var config = new ConfiguracionNegocioService(new ConfiguracionNegocioRepository(factory));
+        var config = new ConfiguracionNegocioService(new ConfiguracionNegocioRepository(factory), auditoria);
 
         // Usuario admin de prueba + productos con stock conocido
         await using (var conexion = new MySqlConnection(CadenaTest))

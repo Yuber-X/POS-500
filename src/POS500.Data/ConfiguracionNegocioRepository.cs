@@ -21,7 +21,7 @@ public class ConfiguracionNegocioRepository
         using var cmd = conexion.CreateCommand();
         cmd.CommandText = $"""
             SELECT nombre_negocio, rnc, direccion, telefono, email, logo_ruta,
-                   itbis_tasa, redondeo, moneda_simbolo, formato_miles,
+                   itbis_activo, itbis_tasa, redondeo, moneda_simbolo, formato_miles,
                    factura_prefijo, factura_siguiente, factura_formato,
                    mostrar_cliente_en_venta
             FROM {DbNames.ConfiguracionNegocio}
@@ -40,6 +40,7 @@ public class ConfiguracionNegocioRepository
             Telefono = Nulable(reader, "telefono"),
             Email = Nulable(reader, "email"),
             LogoRuta = Nulable(reader, "logo_ruta"),
+            ItbisActivo = reader.GetBoolean("itbis_activo"),
             ItbisTasa = reader.GetDecimal("itbis_tasa"),
             Redondeo = reader.GetString("redondeo") switch
             {
@@ -55,6 +56,48 @@ public class ConfiguracionNegocioRepository
                 ? FormatoFactura.ConAnio : FormatoFactura.Simple,
             MostrarClienteEnVenta = reader.GetBoolean("mostrar_cliente_en_venta")
         };
+    }
+
+    /// <summary>
+    /// Guarda la configuración editable. NO toca factura_siguiente: ese
+    /// contador solo lo mueve la transacción de venta (spec §9.2).
+    /// </summary>
+    public async Task ActualizarAsync(ConfiguracionNegocio cfg, CancellationToken ct = default)
+    {
+        using var conexion = await _factory.AbrirAsync(ct);
+        using var cmd = conexion.CreateCommand();
+        cmd.CommandText = $"""
+            UPDATE {DbNames.ConfiguracionNegocio}
+            SET nombre_negocio = @nombre, rnc = @rnc, direccion = @direccion,
+                telefono = @telefono, email = @email, logo_ruta = @logo,
+                itbis_activo = @itbisActivo, itbis_tasa = @itbisTasa,
+                redondeo = @redondeo, moneda_simbolo = @moneda, formato_miles = @formatoMiles,
+                factura_prefijo = @prefijo, factura_formato = @formatoFactura,
+                mostrar_cliente_en_venta = @mostrarCliente,
+                updated_at = UTC_TIMESTAMP()
+            WHERE id = 1;
+            """;
+        cmd.Parameters.AddWithValue("@nombre", cfg.NombreNegocio);
+        cmd.Parameters.AddWithValue("@rnc", (object?)cfg.Rnc ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@direccion", (object?)cfg.Direccion ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@telefono", (object?)cfg.Telefono ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@email", (object?)cfg.Email ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@logo", (object?)cfg.LogoRuta ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("@itbisActivo", cfg.ItbisActivo);
+        cmd.Parameters.AddWithValue("@itbisTasa", cfg.ItbisTasa);
+        cmd.Parameters.AddWithValue("@redondeo", cfg.Redondeo switch
+        {
+            ModoRedondeo.Peso => "peso",
+            ModoRedondeo.Arriba => "arriba",
+            _ => "centavo"
+        });
+        cmd.Parameters.AddWithValue("@moneda", cfg.MonedaSimbolo);
+        cmd.Parameters.AddWithValue("@formatoMiles", cfg.FormatoMiles);
+        cmd.Parameters.AddWithValue("@prefijo", cfg.FacturaPrefijo);
+        cmd.Parameters.AddWithValue("@formatoFactura",
+            cfg.FacturaFormato == FormatoFactura.ConAnio ? "con_anio" : "simple");
+        cmd.Parameters.AddWithValue("@mostrarCliente", cfg.MostrarClienteEnVenta);
+        await cmd.ExecuteNonQueryAsync(ct);
     }
 
     /// <summary>

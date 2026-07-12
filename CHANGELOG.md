@@ -4,6 +4,25 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hor
 
 ## [Unreleased]
 
+### Added — Ajustes de Yuber + Configuración inicial (2026-07-12)
+- **Pantalla Configuración** (EXCLUSIVA del Admin) con 4 secciones: Datos del negocio
+  (nombre y RNC opcional, se imprimen en el ticket), Cálculos e impuestos (ITBIS
+  activable + tasa + redondeo), Ventas y facturación (mostrar/ocultar cliente en Vender)
+  e Impresión y ticket (vista previa, copias, pie). Guardar exige permiso 'configuracion'
+  y queda auditado con un resumen legible de los cambios.
+- **ITBIS activable/desactivable**: al apagarlo desaparece de la pantalla Vender y del
+  ticket, y las facturas se emiten con `itbis = 0` e `itbis_tasa = 0`
+  (`ConfiguracionNegocio.ItbisTasaEfectiva`). Columna nueva `configuracion_negocio.itbis_activo`.
+- **Impresión automática al cobrar**: el ticket sale solo, sin diálogo (default). La vista
+  previa es opcional; si la impresión directa falla, se abre la vista previa para reintentar
+  sin tocar la venta ya registrada.
+
+### Changed
+- Buscador de Vender: separación entre el nombre del producto y el "stock: N".
+- Tests de integración serializados en una colección xUnit (compartían `SesionActual`
+  estático y las BD de prueba; en paralelo se pisaban entre sí).
+- 52 tests verdes (7 nuevos).
+
 ### Added — Fase 3 (2026-07-12)
 - VentaService: ITBIS sobre subtotal (único redondeo AwayFromZero), modos de redondeo del
   total (centavo/peso/arriba), numeración atómica FOR UPDATE (F-0001 / F-2026-0001),

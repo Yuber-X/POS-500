@@ -77,7 +77,9 @@ public class VentaService
         Validar(solicitud);
 
         var cfg = _config.Actual;
-        var totales = CalcularTotales(solicitud.Lineas, cfg.ItbisTasa, cfg.Redondeo);
+        // Tasa EFECTIVA: 0 si el ITBIS está desactivado en Configuración
+        // (la factura persiste itbis_tasa = 0 e itbis = 0, coherente con el ticket)
+        var totales = CalcularTotales(solicitud.Lineas, cfg.ItbisTasaEfectiva, cfg.Redondeo);
 
         decimal? efectivo = null, cambio = null;
         if (solicitud.MetodoPago is MetodoPagoFactura.Efectivo)

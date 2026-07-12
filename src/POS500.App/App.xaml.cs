@@ -78,6 +78,12 @@ public partial class App : Application
         main.RegistrarPagina(Pagina.Productos, productos);
         main.RegistrarPagina(Pagina.Almacen, _servicios.GetRequiredService<AlmacenViewModel>());
         main.RegistrarPagina(Pagina.Caducidad, _servicios.GetRequiredService<CaducidadViewModel>());
+        main.RegistrarPagina(Pagina.Configuracion, _servicios.GetRequiredService<ConfiguracionViewModel>());
+
+        // Guardar la configuración (ITBIS, cliente en venta, datos del negocio)
+        // repercute de inmediato en Vender aunque ya estuviera cargada
+        _servicios.GetRequiredService<ConfiguracionNegocioService>().Cambiada +=
+            () => _ = vender.RefrescarAsync();
 
         // Vender → ticket (la venta ya está persistida; imprimir puede fallar sin riesgo)
         vender.VentaRegistrada += resultado =>
@@ -89,10 +95,33 @@ public partial class App : Application
                 var visual = POS500.Printing.TicketVisualFactory.Crear(
                     resultado, negocio, POS500.Common.SesionActual.Nombre,
                     ajustes.TicketEncabezado, ajustes.TicketPie);
-                new TicketWindow(visual, $"Ticket {resultado.NumeroFactura}", ajustes.CopiasTicket)
+                var descripcion = $"Ticket {resultado.NumeroFactura}";
+
+                if (ajustes.MostrarVistaPreviaTicket)
                 {
-                    Owner = MainWindow
-                }.ShowDialog();
+                    new TicketWindow(visual, descripcion, ajustes.CopiasTicket)
+                    {
+                        Owner = MainWindow
+                    }.ShowDialog();
+                    return;
+                }
+
+                // Default (pedido Yuber 2026-07-12): imprimir directo, sin preguntar.
+                // Si la impresora falla, la venta YA está registrada: se abre la
+                // vista previa como plan B para reintentar.
+                try
+                {
+                    POS500.Printing.ImpresoraTickets.ImprimirDirecto(
+                        visual, descripcion, ajustes.CopiasTicket, ajustes.ImpresoraPredeterminada);
+                }
+                catch (Exception exImpresion)
+                {
+                    Log.Warning(exImpresion, "Fallo la impresión directa de {Descripcion}", descripcion);
+                    new TicketWindow(visual, descripcion, ajustes.CopiasTicket)
+                    {
+                        Owner = MainWindow
+                    }.ShowDialog();
+                }
             }
             catch (Exception ex)
             {
@@ -275,6 +304,7 @@ public partial class App : Application
         servicios.AddSingleton<AlmacenViewModel>();
         servicios.AddSingleton<CaducidadViewModel>();
         servicios.AddSingleton<VenderViewModel>();
+        servicios.AddSingleton<ConfiguracionViewModel>();
 
         // Views
         servicios.AddSingleton<LoginWindow>();

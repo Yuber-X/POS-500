@@ -21,4 +21,20 @@ public static class ImpresoraTickets
             dialogo.PrintVisual(visual, descripcion);
         return true;
     }
+
+    /// <summary>
+    /// Imprime SIN preguntar (flujo por defecto al cobrar, pedido Yuber
+    /// 2026-07-12): usa la impresora configurada o la predeterminada.
+    /// </summary>
+    public static void ImprimirDirecto(FrameworkElement visual, string descripcion,
+        int copias = 1, string? nombreImpresora = null)
+    {
+        var dialogo = new PrintDialog();
+        if (!string.IsNullOrWhiteSpace(nombreImpresora))
+            dialogo.PrintQueue = new System.Printing.PrintQueue(
+                new System.Printing.PrintServer(), nombreImpresora);
+
+        for (var i = 0; i < Math.Max(1, copias); i++)
+            dialogo.PrintVisual(visual, descripcion);
+    }
 }

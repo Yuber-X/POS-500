@@ -240,6 +240,7 @@ CREATE TABLE configuracion_negocio (
   telefono                 VARCHAR(20)   NULL,
   email                    VARCHAR(150)  NULL,
   logo_ruta                VARCHAR(500)  NULL,
+  itbis_activo             TINYINT(1)    NOT NULL DEFAULT 1,   -- OFF: sin ITBIS en venta/ticket
   itbis_tasa               DECIMAL(5,2)  NOT NULL DEFAULT 18.00,
   redondeo                 ENUM('centavo','peso','arriba') NOT NULL DEFAULT 'centavo',
   moneda_simbolo           VARCHAR(10)   NOT NULL DEFAULT 'RD$',

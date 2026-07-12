@@ -59,7 +59,8 @@ public static class TicketVisualFactory
 
         // --- Totales ---
         panel.Children.Add(Fila("Subtotal:", Moneda(venta.Totales.Subtotal, negocio), FontWeights.Normal));
-        panel.Children.Add(Fila($"ITBIS ({venta.Totales.ItbisTasa:0.##}%):", Moneda(venta.Totales.Itbis, negocio), FontWeights.Normal));
+        if (negocio.ItbisActivo)
+            panel.Children.Add(Fila($"ITBIS ({venta.Totales.ItbisTasa:0.##}%):", Moneda(venta.Totales.Itbis, negocio), FontWeights.Normal));
         panel.Children.Add(Fila("TOTAL:", Moneda(venta.Totales.Total, negocio), FontWeights.Bold, 13));
 
         if (venta.EfectivoRecibido is { } efectivo)

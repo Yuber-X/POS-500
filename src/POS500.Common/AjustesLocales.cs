@@ -39,6 +39,8 @@ public class AjustesLocales
     public string TamanoPapel { get; set; } = "80mm";      // 80mm | Carta
     public int CopiasTicket { get; set; } = 1;
     public string? TicketEncabezado { get; set; }
+    /// <summary>OFF (default): al cobrar se imprime directo sin preguntar (pedido Yuber 2026-07-12).</summary>
+    public bool MostrarVistaPreviaTicket { get; set; }
     public string? TicketPie { get; set; } = "Gracias por su compra";
 
     // Gestión de sesión (spec §8.3.J)

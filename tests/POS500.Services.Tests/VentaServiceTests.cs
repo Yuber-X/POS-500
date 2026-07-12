@@ -80,6 +80,34 @@ public class VentaServiceTests
     }
 
     [Fact]
+    public void ItbisTasaEfectiva_CeroCuandoElItbisEstaDesactivado()
+    {
+        // Regla Yuber 2026-07-12: el ITBIS se puede apagar por completo
+        var cfg = new ConfiguracionNegocio { ItbisActivo = false, ItbisTasa = 18.00m };
+
+        cfg.ItbisTasaEfectiva.Should().Be(0m);
+
+        var totales = VentaService.CalcularTotales(
+            [Linea(1, 2, 50.00m)], cfg.ItbisTasaEfectiva, cfg.Redondeo);
+
+        totales.Subtotal.Should().Be(100.00m);
+        totales.Itbis.Should().Be(0m);
+        totales.ItbisTasa.Should().Be(0m);   // la factura persiste tasa 0
+        totales.Total.Should().Be(100.00m);  // total = subtotal, sin impuesto
+    }
+
+    [Fact]
+    public void ItbisTasaEfectiva_UsaLaTasaCuandoEstaActivo()
+    {
+        var cfg = new ConfiguracionNegocio { ItbisActivo = true, ItbisTasa = 16.00m };
+
+        cfg.ItbisTasaEfectiva.Should().Be(16.00m);
+
+        VentaService.CalcularTotales([Linea(1, 1, 100.00m)], cfg.ItbisTasaEfectiva, cfg.Redondeo)
+            .Total.Should().Be(116.00m);
+    }
+
+    [Fact]
     public void CalcularCambio_EfectivoExacto_CambioCero() =>
         VentaService.CalcularCambio(118.00m, 118.00m).Should().Be(0m);
 

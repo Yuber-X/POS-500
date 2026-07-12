@@ -34,7 +34,8 @@
                 <TextBlock DockPanel.Dock="Right" Style="{DynamicResource Texto.Monto}"
                            Text="{Binding Precio, Converter={StaticResource Money}}" />
                 <TextBlock DockPanel.Dock="Right" Style="{DynamicResource Texto.Caption}"
-                           Text="{Binding Cantidad, StringFormat='stock: {0}   '}" />
+                           Margin="24,0,16,0" VerticalAlignment="Center"
+                           Text="{Binding Cantidad, StringFormat='stock: {0}'}" />
                 <TextBlock Text="{Binding Nombre}" Style="{DynamicResource Texto.Cuerpo}" />
               </DockPanel>
             </Button>
@@ -124,7 +125,8 @@
                      Text="{Binding Subtotal, Converter={StaticResource Money}}" />
           <TextBlock Text="Subtotal" Style="{DynamicResource Texto.Cuerpo}" />
         </DockPanel>
-        <DockPanel Margin="0,6,0,0">
+        <DockPanel Margin="0,6,0,0"
+                   Visibility="{Binding MostrarItbis, Converter={StaticResource BoolAVisibilidad}}">
           <TextBlock DockPanel.Dock="Right" Style="{DynamicResource Texto.Monto}"
                      Text="{Binding Itbis, Converter={StaticResource Money}}" />
           <TextBlock Text="{Binding ItbisEtiqueta}" Style="{DynamicResource Texto.Cuerpo}" />
