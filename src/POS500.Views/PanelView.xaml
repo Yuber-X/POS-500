@@ -15,8 +15,10 @@
       <Border Style="{DynamicResource Card.Metrica}" Margin="0,0,12,0">
         <StackPanel>
           <TextBlock Text="VENTAS DE HOY" Style="{DynamicResource Texto.MicroLabel}" />
-          <TextBlock Text="{Binding VentasHoy, Converter={StaticResource Money}}"
-                     Style="{DynamicResource Texto.Display}" />
+          <Viewbox Style="{DynamicResource Metrica.Valor}">
+            <TextBlock Text="{Binding VentasHoy, Converter={StaticResource Money}}"
+  Style="{DynamicResource Texto.Display}" />
+          </Viewbox>
           <TextBlock Text="{Binding FacturasHoyTexto}" Style="{DynamicResource Texto.Caption}" />
         </StackPanel>
       </Border>
@@ -24,8 +26,10 @@
       <Border Style="{DynamicResource Card.Metrica}" Margin="0,0,12,0">
         <StackPanel>
           <TextBlock Text="VENTAS DEL MES" Style="{DynamicResource Texto.MicroLabel}" />
-          <TextBlock Text="{Binding VentasMes, Converter={StaticResource Money}}"
-                     Style="{DynamicResource Texto.Display}" />
+          <Viewbox Style="{DynamicResource Metrica.Valor}">
+            <TextBlock Text="{Binding VentasMes, Converter={StaticResource Money}}"
+  Style="{DynamicResource Texto.Display}" />
+          </Viewbox>
           <TextBlock Text="{Binding VariacionTexto}">
             <TextBlock.Style>
               <Style TargetType="TextBlock" BasedOn="{StaticResource Texto.Caption}">
@@ -44,8 +48,10 @@
       <Border Style="{DynamicResource Card.Metrica}" Margin="0,0,12,0">
         <StackPanel>
           <TextBlock Text="TICKET PROMEDIO" Style="{DynamicResource Texto.MicroLabel}" />
-          <TextBlock Text="{Binding TicketPromedio, Converter={StaticResource Money}}"
-                     Style="{DynamicResource Texto.Display}" />
+          <Viewbox Style="{DynamicResource Metrica.Valor}">
+            <TextBlock Text="{Binding TicketPromedio, Converter={StaticResource Money}}"
+  Style="{DynamicResource Texto.Display}" />
+          </Viewbox>
           <TextBlock Text="Por factura, este mes" Style="{DynamicResource Texto.Caption}" />
         </StackPanel>
       </Border>
@@ -53,7 +59,9 @@
       <Border Style="{DynamicResource Card.Metrica}">
         <StackPanel>
           <TextBlock Text="ALERTAS DE INVENTARIO" Style="{DynamicResource Texto.MicroLabel}" />
-          <TextBlock Text="{Binding ProductosPorCaducar}" Style="{DynamicResource Texto.Display}" />
+          <Viewbox Style="{DynamicResource Metrica.Valor}">
+            <TextBlock Text="{Binding ProductosPorCaducar}" Style="{DynamicResource Texto.Display}" />
+          </Viewbox>
           <TextBlock Text="{Binding AlertasInventarioTexto}" Style="{DynamicResource Texto.Caption}"
                      TextWrapping="Wrap" />
         </StackPanel>

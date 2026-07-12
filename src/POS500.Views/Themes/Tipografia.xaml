@@ -50,13 +50,17 @@
     <Setter Property="Foreground" Value="{StaticResource Brush.TextoSecundario}" />
   </Style>
 
-  <!-- Encabezados uppercase de tablas y KPI cards -->
+  <!-- Etiquetas pequeñas de tablas y KPI cards.
+       SIN Typography.Capitals: las versalitas rompen las letras acentuadas
+       (Ñ, Ó, É se dibujan con el acento suelto) porque la fuente no tiene ese
+       glifo — bug reportado por Yuber 2026-07-12. El texto ya va en MAYÚSCULAS
+       desde la vista; el espaciado de letra da el mismo aire visual. -->
   <Style x:Key="Texto.MicroLabel" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource Fuente.Interfaz}" />
     <Setter Property="FontSize" Value="10" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Foreground" Value="{StaticResource Brush.TextoTerciario}" />
-    <Setter Property="Typography.Capitals" Value="AllSmallCaps" />
+    <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
   <!-- Montos: tabular-nums obligatorio para alineación vertical de cifras -->

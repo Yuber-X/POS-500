@@ -4,6 +4,25 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hor
 
 ## [Unreleased]
 
+### Fixed — Escala de texto y acentos (2026-07-12, reportado por Yuber)
+- **Tildes y ñ se rompían** en los encabezados de tablas y en las etiquetas de las tarjetas
+  ("CAÑÓN", "Cédula", "Descripción" salían con el acento suelto). Causa: `Typography.Capitals =
+  AllSmallCaps` — la fuente no tiene glifos de versalita para letras acentuadas y WPF los
+  componía mal. Retirado de `Texto.MicroLabel` y `Tabla.Encabezado`.
+- **El menú principal no cabía** con el texto en Mediano/Grande: "Usuarios" y "Configuración"
+  quedaban fuera de la pantalla y eran inalcanzables. El sidebar ahora tiene scroll vertical.
+- **Los montos de las tarjetas se cortaban a la mitad** al agrandar el texto. Ahora el número se
+  encoge solo si no cabe (`Viewbox` con `StretchDirection=DownOnly`): a tamaño normal se ve igual,
+  y `RD$ 12,345,678.90` entra completo incluso en Grande. Afecta Panel, Reportes, Cuadre, Almacén
+  y Caducidad.
+- **Las tablas recortaban la columna principal** (en Productos apenas se veía la primera letra del
+  nombre): las columnas `*` colapsaban al reducirse el ancho lógico. Ahora tienen `MinWidth`.
+- **Los botones de las tablas se cortaban** ("Quitar" → "quit"): las columnas de acciones pasaron
+  a ancho automático, así el botón nunca queda a medias.
+- **Las barras de filtros se salían** (el botón "Ver e imprimir" del cuadre quedaba incompleto):
+  ahora usan `WrapPanel` y bajan de línea en vez de recortarse.
+- 2 tests nuevos (97): tildes y ñ sobreviven el viaje app → MySQL → app.
+
 ### Added — Fase 6: Administración y Configuración (2026-07-12)
 - **Admin de Usuarios** (SOLO Admin, regla de Yuber): crear empleados, **restablecer contraseñas
   sin conocer la anterior**, activar/desactivar y cambiar rol. Protecciones: el Admin no puede

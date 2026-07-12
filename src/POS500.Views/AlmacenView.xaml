@@ -14,26 +14,34 @@
       <Border Style="{DynamicResource Card.Metrica}" Margin="0,0,12,0">
         <StackPanel>
           <TextBlock Text="PRODUCTOS" Style="{DynamicResource Texto.MicroLabel}" />
-          <TextBlock Text="{Binding TotalProductos}" Style="{DynamicResource Texto.Display}" />
+          <Viewbox Style="{DynamicResource Metrica.Valor}">
+            <TextBlock Text="{Binding TotalProductos}" Style="{DynamicResource Texto.Display}" />
+          </Viewbox>
         </StackPanel>
       </Border>
       <Border Style="{DynamicResource Card.Metrica}" Margin="0,0,12,0">
         <StackPanel>
           <TextBlock Text="UNIDADES EN STOCK" Style="{DynamicResource Texto.MicroLabel}" />
-          <TextBlock Text="{Binding TotalUnidades}" Style="{DynamicResource Texto.Display}" />
+          <Viewbox Style="{DynamicResource Metrica.Valor}">
+            <TextBlock Text="{Binding TotalUnidades}" Style="{DynamicResource Texto.Display}" />
+          </Viewbox>
         </StackPanel>
       </Border>
       <Border Style="{DynamicResource Card.Metrica}" Margin="0,0,12,0">
         <StackPanel>
           <TextBlock Text="VALOR DEL INVENTARIO" Style="{DynamicResource Texto.MicroLabel}" />
-          <TextBlock Text="{Binding ValorInventario, Converter={StaticResource Money}}"
-                     Style="{DynamicResource Texto.Display}" />
+          <Viewbox Style="{DynamicResource Metrica.Valor}">
+            <TextBlock Text="{Binding ValorInventario, Converter={StaticResource Money}}"
+  Style="{DynamicResource Texto.Display}" />
+          </Viewbox>
         </StackPanel>
       </Border>
       <Border Style="{DynamicResource Card.Metrica}">
         <StackPanel>
           <TextBlock Text="CON STOCK BAJO" Style="{DynamicResource Texto.MicroLabel}" />
-          <TextBlock Text="{Binding ProductosStockBajo}" Style="{DynamicResource Texto.Display}" />
+          <Viewbox Style="{DynamicResource Metrica.Valor}">
+            <TextBlock Text="{Binding ProductosStockBajo}" Style="{DynamicResource Texto.Display}" />
+          </Viewbox>
         </StackPanel>
       </Border>
     </UniformGrid>
@@ -54,7 +62,7 @@
               </Style>
             </DataGridTextColumn.ElementStyle>
           </DataGridTextColumn>
-          <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*"
+          <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*" MinWidth="150"
                               HeaderStyle="{StaticResource Tabla.Encabezado.Izquierda}" />
           <DataGridTextColumn Header="Stock" Binding="{Binding Cantidad}" Width="100">
             <DataGridTextColumn.ElementStyle>

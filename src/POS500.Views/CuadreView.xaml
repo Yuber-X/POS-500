@@ -7,8 +7,8 @@
 
       <!-- Selector: cajero (o General) + día + tamaño de impresión -->
       <Border Style="{DynamicResource Card}" Padding="16" Margin="0,0,0,16">
-        <StackPanel Orientation="Horizontal">
-          <StackPanel Width="250"
+        <WrapPanel Orientation="Horizontal">
+          <StackPanel Width="250" Margin="0,0,0,4"
                       Visibility="{Binding PuedeElegirCajero, Converter={StaticResource BoolAVisibilidad}}">
             <TextBlock Text="Cuadre" Style="{DynamicResource Input.Label}" />
             <ComboBox ItemsSource="{Binding Cajeros}"
@@ -27,7 +27,7 @@
                   VerticalAlignment="Bottom" Margin="12,0,0,0"
                   Command="{Binding ImprimirCommand}"
                   IsEnabled="{Binding PuedeImprimir}" />
-        </StackPanel>
+        </WrapPanel>
       </Border>
 
       <TextBlock Text="{Binding TituloCuadre}" Style="{DynamicResource Texto.Titulo2}"
@@ -38,28 +38,36 @@
         <Border Style="{DynamicResource Card.Metrica}" Margin="0,0,12,0">
           <StackPanel>
             <TextBlock Text="FACTURAS" Style="{DynamicResource Texto.MicroLabel}" />
-            <TextBlock Text="{Binding TotalFacturas}" Style="{DynamicResource Texto.Display}" />
+            <Viewbox Style="{DynamicResource Metrica.Valor}">
+              <TextBlock Text="{Binding TotalFacturas}" Style="{DynamicResource Texto.Display}" />
+            </Viewbox>
           </StackPanel>
         </Border>
         <Border Style="{DynamicResource Card.Metrica}" Margin="0,0,12,0">
           <StackPanel>
             <TextBlock Text="TOTAL VENDIDO" Style="{DynamicResource Texto.MicroLabel}" />
-            <TextBlock Text="{Binding TotalVendido, Converter={StaticResource Money}}"
-                       Style="{DynamicResource Texto.Display}" />
+            <Viewbox Style="{DynamicResource Metrica.Valor}">
+              <TextBlock Text="{Binding TotalVendido, Converter={StaticResource Money}}"
+  Style="{DynamicResource Texto.Display}" />
+            </Viewbox>
           </StackPanel>
         </Border>
         <Border Style="{DynamicResource Card.Metrica}" Margin="0,0,12,0">
           <StackPanel>
             <TextBlock Text="EFECTIVO EN CAJA" Style="{DynamicResource Texto.MicroLabel}" />
-            <TextBlock Text="{Binding TotalEfectivo, Converter={StaticResource Money}}"
-                       Style="{DynamicResource Texto.Display}" />
+            <Viewbox Style="{DynamicResource Metrica.Valor}">
+              <TextBlock Text="{Binding TotalEfectivo, Converter={StaticResource Money}}"
+  Style="{DynamicResource Texto.Display}" />
+            </Viewbox>
           </StackPanel>
         </Border>
         <Border Style="{DynamicResource Card.Metrica}">
           <StackPanel>
             <TextBlock Text="TIEMPO ACTIVO" Style="{DynamicResource Texto.MicroLabel}" />
-            <TextBlock Text="{Binding TiempoActivoTexto}" Style="{DynamicResource Texto.Display}"
-                       TextWrapping="Wrap" />
+            <Viewbox Style="{DynamicResource Metrica.Valor}">
+              <TextBlock Text="{Binding TiempoActivoTexto}" Style="{DynamicResource Texto.Display}"
+  TextWrapping="Wrap" />
+            </Viewbox>
           </StackPanel>
         </Border>
       </UniformGrid>
@@ -69,7 +77,7 @@
               Visibility="{Binding EsGeneral, Converter={StaticResource BoolAVisibilidad}}">
         <DataGrid Style="{DynamicResource Tabla}" ItemsSource="{Binding Desglose}" MaxHeight="280">
           <DataGrid.Columns>
-            <DataGridTextColumn Header="Cajero" Binding="{Binding Nombre}" Width="*"
+            <DataGridTextColumn Header="Cajero" Binding="{Binding Nombre}" Width="*" MinWidth="150"
                                 HeaderStyle="{StaticResource Tabla.Encabezado.Izquierda}" />
             <DataGridTextColumn Header="Facturas" Binding="{Binding Facturas}" Width="100" />
             <DataGridTextColumn Header="Efectivo"

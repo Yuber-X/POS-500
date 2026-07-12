@@ -47,7 +47,7 @@
       <Border Grid.Row="2" Style="{DynamicResource Card}" Padding="0" Margin="0,12,0,0">
         <DataGrid Style="{DynamicResource Tabla}" ItemsSource="{Binding Carrito}">
           <DataGrid.Columns>
-            <DataGridTextColumn Header="Producto" Binding="{Binding Nombre}" Width="*"
+            <DataGridTextColumn Header="Producto" Binding="{Binding Nombre}" Width="*" MinWidth="150"
                                 HeaderStyle="{StaticResource Tabla.Encabezado.Izquierda}" />
             <DataGridTextColumn Header="Precio"
                                 Binding="{Binding Precio, Converter={StaticResource Money}}" Width="120">
@@ -79,7 +79,7 @@
                 <Style TargetType="TextBlock" BasedOn="{StaticResource Texto.Monto}" />
               </DataGridTextColumn.ElementStyle>
             </DataGridTextColumn>
-            <DataGridTemplateColumn Width="80">
+            <DataGridTemplateColumn Width="Auto">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
                   <Button Content="Quitar" Style="{DynamicResource Boton.Terciario}"

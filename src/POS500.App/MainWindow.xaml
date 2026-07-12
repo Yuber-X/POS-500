@@ -70,7 +70,11 @@
         </Border>
 
         <!-- Navegación: cada ítem SOLO es visible con su permiso (spec §6).
-             IsChecked refleja PaginaActual (patrón OneWay + Igualdad de PrestControl) -->
+             IsChecked refleja PaginaActual (patrón OneWay + Igualdad de PrestControl).
+             ScrollViewer: con el texto en Mediano/Grande el menú no cabe en pantallas
+             normales y quedaban inalcanzables Usuarios y Configuración
+             (reportado por Yuber 2026-07-12). -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
           <TextBlock Text="MENÚ PRINCIPAL" Style="{DynamicResource Texto.MicroLabel}"
                      Margin="24,0,0,8" />
@@ -152,6 +156,7 @@
                        Command="{Binding NavegarCommand}"
                        CommandParameter="{x:Static vm:Pagina.Configuracion}" />
         </StackPanel>
+        </ScrollViewer>
       </DockPanel>
     </Border>
 

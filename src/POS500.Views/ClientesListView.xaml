@@ -32,12 +32,12 @@
               </Style>
             </DataGridTextColumn.ElementStyle>
           </DataGridTextColumn>
-          <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*"
+          <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*" MinWidth="150"
                               HeaderStyle="{StaticResource Tabla.Encabezado.Izquierda}" />
           <DataGridTextColumn Header="Teléfono" Binding="{Binding TelefonoTexto}" Width="130" />
           <DataGridTextColumn Header="Dirección" Binding="{Binding DireccionTexto}" Width="220"
                               HeaderStyle="{StaticResource Tabla.Encabezado.Izquierda}" />
-          <DataGridTemplateColumn Width="180">
+          <DataGridTemplateColumn Width="Auto">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"

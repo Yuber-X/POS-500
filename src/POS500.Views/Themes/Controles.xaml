@@ -550,14 +550,16 @@
        Tablas — DESIGN.md §8: header #F4F4F2 uppercase, filas 44px,
        border-bottom 0.5, hover #FAFAF9, selección indigo 50, sin zebra
        ============================================================ -->
+  <!-- SIN Typography.Capitals: las versalitas rompían "Cédula", "Descripción",
+       "Año"… (el acento se dibujaba suelto). Ahora el texto va tal cual, un
+       punto más grande para compensar — bug reportado por Yuber 2026-07-12. -->
   <Style x:Key="Tabla.Encabezado" TargetType="DataGridColumnHeader">
     <Setter Property="Background" Value="{DynamicResource Brush.FondoEncabezadoTabla}" />
     <Setter Property="Foreground" Value="{DynamicResource Brush.TextoSecundario}" />
     <Setter Property="FontFamily" Value="{StaticResource Fuente.Interfaz}" />
-    <Setter Property="FontSize" Value="10" />
+    <Setter Property="FontSize" Value="11" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Typography.Capitals" Value="AllSmallCaps" />
-    <Setter Property="Padding" Value="12,8" />
+    <Setter Property="Padding" Value="10,8" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
   </Style>
@@ -708,6 +710,19 @@
   <!-- Mini-card de métrica (resumen en detalle / preview de amortización) -->
   <Style x:Key="Card.Metrica" TargetType="Border" BasedOn="{StaticResource Card}">
     <Setter Property="Padding" Value="16,12" />
+  </Style>
+
+  <!-- Contenedor del NÚMERO de una tarjeta de métrica.
+       Con el texto en Mediano/Grande, un monto como "RD$ 1,234,567.89" ya no
+       cabía en el ancho de la tarjeta y se cortaba a la mitad (reportado por
+       Yuber 2026-07-12). El Viewbox lo encoge SOLO si hace falta
+       (StretchDirection=DownOnly): a tamaño normal se ve idéntico. -->
+  <Style x:Key="Metrica.Valor" TargetType="Viewbox">
+    <Setter Property="StretchDirection" Value="DownOnly" />
+    <Setter Property="Stretch" Value="Uniform" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="MaxHeight" Value="38" />
+    <Setter Property="Margin" Value="0,2,0,0" />
   </Style>
 
 </ResourceDictionary>

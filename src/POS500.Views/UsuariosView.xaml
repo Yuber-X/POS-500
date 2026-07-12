@@ -35,12 +35,12 @@
           <DataGrid.Columns>
             <DataGridTextColumn Header="Usuario" Binding="{Binding Username}" Width="160"
                                 HeaderStyle="{StaticResource Tabla.Encabezado.Izquierda}" />
-            <DataGridTextColumn Header="Nombre" Binding="{Binding NombreCompleto}" Width="*"
+            <DataGridTextColumn Header="Nombre" Binding="{Binding NombreCompleto}" Width="*" MinWidth="150"
                                 HeaderStyle="{StaticResource Tabla.Encabezado.Izquierda}" />
             <DataGridTextColumn Header="Rol" Binding="{Binding RolTexto}" Width="130" />
             <DataGridTextColumn Header="Último acceso" Binding="{Binding UltimoAccesoTexto}" Width="160" />
             <DataGridTextColumn Header="Estado" Binding="{Binding EstadoTexto}" Width="100" />
-            <DataGridTemplateColumn Width="120">
+            <DataGridTemplateColumn Width="Auto">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
                   <Button Content="Editar" Style="{DynamicResource Boton.Terciario}"

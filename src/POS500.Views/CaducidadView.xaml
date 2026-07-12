@@ -15,14 +15,18 @@
       <Border Style="{DynamicResource Card.Metrica}" Margin="0,0,12,0">
         <StackPanel>
           <TextBlock Text="CRÍTICOS (1 MES O MENOS)" Style="{DynamicResource Texto.MicroLabel}" />
-          <TextBlock Text="{Binding TotalRojos}" Style="{DynamicResource Texto.Display}"
-                     Foreground="{DynamicResource Brush.Destructivo}" />
+          <Viewbox Style="{DynamicResource Metrica.Valor}">
+            <TextBlock Text="{Binding TotalRojos}" Style="{DynamicResource Texto.Display}"
+  Foreground="{DynamicResource Brush.Destructivo}" />
+          </Viewbox>
         </StackPanel>
       </Border>
       <Border Style="{DynamicResource Card.Metrica}">
         <StackPanel>
           <TextBlock Text="PRÓXIMOS (2–3 MESES)" Style="{DynamicResource Texto.MicroLabel}" />
-          <TextBlock Text="{Binding TotalNaranjas}" Style="{DynamicResource Texto.Display}" />
+          <Viewbox Style="{DynamicResource Metrica.Valor}">
+            <TextBlock Text="{Binding TotalNaranjas}" Style="{DynamicResource Texto.Display}" />
+          </Viewbox>
         </StackPanel>
       </Border>
     </UniformGrid>
@@ -38,7 +42,7 @@
               </Style>
             </DataGridTextColumn.ElementStyle>
           </DataGridTextColumn>
-          <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*"
+          <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*" MinWidth="150"
                               HeaderStyle="{StaticResource Tabla.Encabezado.Izquierda}" />
           <DataGridTextColumn Header="Stock" Binding="{Binding Cantidad}" Width="90">
             <DataGridTextColumn.ElementStyle>
