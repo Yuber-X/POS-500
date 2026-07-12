@@ -28,6 +28,21 @@ public enum EstadoFactura
     Anulada
 }
 
+/// <summary>Redondeo del TOTAL de la venta. Coincide con ENUM configuracion_negocio.redondeo.</summary>
+public enum ModoRedondeo
+{
+    Centavo,   // al centavo más cercano (default)
+    Peso,      // al peso más cercano
+    Arriba     // al peso, siempre hacia arriba
+}
+
+/// <summary>Formato del número de factura. Coincide con ENUM configuracion_negocio.factura_formato.</summary>
+public enum FormatoFactura
+{
+    Simple,    // F-0001
+    ConAnio    // F-2026-0001
+}
+
 /// <summary>
 /// Semáforo de caducidad calculado en tiempo real (no se persiste).
 /// Umbrales por definir con el cliente en Fase 2 (defaults del POS-400).

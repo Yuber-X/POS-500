@@ -81,6 +81,56 @@ public record ProductoDatos(string? Codigo, string Nombre, decimal Precio, int C
 /// <summary>Totales del módulo Almacén (calculados en SQL, no en UI).</summary>
 public record AlmacenTotales(int TotalProductos, long TotalUnidades, decimal ValorInventario);
 
+/// <summary>
+/// Configuración compartida del negocio (tabla configuracion_negocio, fila única).
+/// Se carga al iniciar y se expone vía ConfiguracionNegocioService.
+/// </summary>
+public class ConfiguracionNegocio
+{
+    public string NombreNegocio { get; set; } = "Mi Negocio";
+    public string? Rnc { get; set; }
+    public string? Direccion { get; set; }
+    public string? Telefono { get; set; }
+    public string? Email { get; set; }
+    public string? LogoRuta { get; set; }
+    public decimal ItbisTasa { get; set; } = 18.00m;
+    public ModoRedondeo Redondeo { get; set; } = ModoRedondeo.Centavo;
+    public string MonedaSimbolo { get; set; } = "RD$";
+    public string FormatoMiles { get; set; } = "coma";
+    public string FacturaPrefijo { get; set; } = "F-";
+    public long FacturaSiguiente { get; set; } = 1;
+    public FormatoFactura FacturaFormato { get; set; } = FormatoFactura.Simple;
+    public bool MostrarClienteEnVenta { get; set; } = true;   // regla Yuber 2026-07-11
+}
+
+/// <summary>Línea del carrito al momento de facturar.</summary>
+public record VentaLinea(long ProductoId, string NombreProducto, int Cantidad, decimal PrecioUnitario)
+{
+    public decimal Subtotal => Cantidad * PrecioUnitario;
+}
+
+/// <summary>Solicitud de venta (lo que el cajero confirmó en pantalla).</summary>
+public record VentaSolicitud(
+    IReadOnlyList<VentaLinea> Lineas,
+    long? ClienteId,                       // NULL = consumidor final (regla Yuber)
+    MetodoPagoFactura MetodoPago,
+    decimal? EfectivoRecibido);
+
+/// <summary>Totales calculados de una venta (ITBIS sobre subtotal, spec §7).</summary>
+public record VentaTotales(decimal Subtotal, decimal ItbisTasa, decimal Itbis, decimal Total);
+
+/// <summary>Resultado de una venta registrada (para el ticket).</summary>
+public record VentaResultado(
+    long FacturaId,
+    string NumeroFactura,
+    DateTime FechaEmisionUtc,
+    VentaTotales Totales,
+    decimal? EfectivoRecibido,
+    decimal? Cambio,
+    IReadOnlyList<VentaLinea> Lineas,
+    string? NombreCliente,
+    MetodoPagoFactura MetodoPago);
+
 /// <summary>Filtros del visor de Historial (auditoría).</summary>
 public record FiltroAuditoria(
     DateOnly? Desde,
