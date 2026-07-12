@@ -4,6 +4,20 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hor
 
 ## [Unreleased]
 
+### Added — Fase 3 (2026-07-12)
+- VentaService: ITBIS sobre subtotal (único redondeo AwayFromZero), modos de redondeo del
+  total (centavo/peso/arriba), numeración atómica FOR UPDATE (F-0001 / F-2026-0001),
+  emisión en UNA transacción con stock validado en la misma sentencia y auditoría.
+- Pantalla Vender: escaneo por código de barras (código exacto agrega directo y limpia la
+  caja), búsqueda por nombre, carrito con +/−/quitar, cliente OPCIONAL y ocultable
+  (regla Yuber, configuracion_negocio.mostrar_cliente_en_venta), efectivo/cambio en vivo,
+  COBRAR con manejo de stock concurrente.
+- Ticket 80mm: mismo visual para pantalla e impresora (patrón PrestControl); datos del
+  negocio desde la BD (jamás hardcodeados); impresión reintentable sin tocar la venta.
+- ConfiguracionNegocioService (singleton en memoria) + docs/ITBIS.md.
+- 15 tests nuevos (45 en total), incluidos los obligatorios: venta simple, ITBIS sobre
+  subtotal, stock insuficiente revierte todo, emisión concurrente con números únicos.
+
 ### Added — Fase 2 (2026-07-11)
 - Módulo Clientes: lista con búsqueda, formulario nuevo/editar, eliminación suave; cedula
   OPCIONAL y normalizada (000-0000000-0); edición restringida al permiso clientes_editar.

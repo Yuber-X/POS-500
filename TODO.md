@@ -21,9 +21,12 @@
 - [ ] Prueba manual de Yuber (crear cliente/producto, ver semáforo)
 - [ ] Ficha de cliente con historial de compras — llega con Facturación (Fase 3/4)
 
-## Fase 3 — Ventas y facturación
-- [ ] Vender: búsqueda, carrito, ITBIS sobre subtotal, stock, **cliente OPCIONAL** (y ocultable por Configuración → solo código de compra)
-- [ ] Ticket 80mm + emisión atómica de número de factura + docs/ITBIS.md
+## Fase 3 — Ventas y facturación (COMPLETA salvo prueba manual)
+- [x] VentaService: totales puros (ITBIS sobre subtotal, redondeo centavo/peso/arriba), emisión atómica (número FOR UPDATE + factura + detalles + stock validado + auditoría en 1 transacción)
+- [x] Pantalla Vender: escaneo por código (agrega directo), búsqueda por nombre, carrito con +/−, cliente OPCIONAL (combo "Consumidor final") y ocultable vía configuracion_negocio, métodos de pago, efectivo/cambio en vivo
+- [x] Ticket 80mm: TicketVisualFactory (datos del negocio desde BD, encabezado/pie de AjustesLocales) + TicketWindow con vista previa e impresión reintentable (la venta nunca depende de la impresora)
+- [x] docs/ITBIS.md con la matemática completa
+- [ ] Prueba manual de Yuber: vender con y sin cliente, escanear código, ticket
 
 ## Fase 4 — Operaciones
 - [ ] Buscar Comprobante (+reimpresión), Cuadre de Caja, Anulación con permiso

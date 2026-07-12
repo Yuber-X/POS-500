@@ -22,6 +22,9 @@
       <BooleanToVisibilityConverter x:Key="BoolAVisibilidad" />
 
       <!-- Mapeo ViewModel → View del área principal del shell -->
+      <DataTemplate DataType="{x:Type vm:VenderViewModel}">
+        <views:VenderView />
+      </DataTemplate>
       <DataTemplate DataType="{x:Type vm:ClientesViewModel}">
         <views:ClientesListView />
       </DataTemplate>

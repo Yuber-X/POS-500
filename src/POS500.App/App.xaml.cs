@@ -34,6 +34,9 @@ public partial class App : Application
             return;
         }
 
+        // Configuración del negocio en memoria (ITBIS, numeración, cliente en venta)
+        await _servicios.GetRequiredService<ConfiguracionNegocioService>().CargarAsync();
+
         ConectarModulos();
 
         var login = _servicios.GetRequiredService<LoginWindow>();
@@ -68,11 +71,38 @@ public partial class App : Application
         var clienteForm = _servicios.GetRequiredService<ClienteFormViewModel>();
         var productos = _servicios.GetRequiredService<ProductosViewModel>();
         var productoForm = _servicios.GetRequiredService<ProductoFormViewModel>();
+        var vender = _servicios.GetRequiredService<VenderViewModel>();
 
+        main.RegistrarPagina(Pagina.Vender, vender);
         main.RegistrarPagina(Pagina.Clientes, clientes);
         main.RegistrarPagina(Pagina.Productos, productos);
         main.RegistrarPagina(Pagina.Almacen, _servicios.GetRequiredService<AlmacenViewModel>());
         main.RegistrarPagina(Pagina.Caducidad, _servicios.GetRequiredService<CaducidadViewModel>());
+
+        // Vender → ticket (la venta ya está persistida; imprimir puede fallar sin riesgo)
+        vender.VentaRegistrada += resultado =>
+        {
+            try
+            {
+                var negocio = _servicios.GetRequiredService<ConfiguracionNegocioService>().Actual;
+                var ajustes = _servicios.GetRequiredService<POS500.Common.AjustesLocales>();
+                var visual = POS500.Printing.TicketVisualFactory.Crear(
+                    resultado, negocio, POS500.Common.SesionActual.Nombre,
+                    ajustes.TicketEncabezado, ajustes.TicketPie);
+                new TicketWindow(visual, $"Ticket {resultado.NumeroFactura}", ajustes.CopiasTicket)
+                {
+                    Owner = MainWindow
+                }.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Error mostrando el ticket {Numero}", resultado.NumeroFactura);
+                MessageBox.Show(
+                    $"La venta {resultado.NumeroFactura} quedó registrada, pero no se pudo " +
+                    $"mostrar el ticket.\n\n{ex.Message}", "POS-500",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        };
 
         // Clientes: lista ↔ formulario
         clientes.NuevoSolicitado += () =>
@@ -222,12 +252,16 @@ public partial class App : Application
         servicios.AddSingleton<AuditoriaRepository>();
         servicios.AddSingleton<ClienteRepository>();
         servicios.AddSingleton<ProductoRepository>();
+        servicios.AddSingleton<FacturaRepository>();
+        servicios.AddSingleton<ConfiguracionNegocioRepository>();
 
         // Services
         servicios.AddSingleton<AuditoriaService>();
         servicios.AddSingleton<AuthService>();
         servicios.AddSingleton<ClienteService>();
         servicios.AddSingleton<ProductoService>();
+        servicios.AddSingleton<ConfiguracionNegocioService>();
+        servicios.AddSingleton<VentaService>();
         servicios.AddSingleton(POS500.Common.AjustesLocales.Cargar());
         servicios.AddSingleton<POS500.Common.IDialogService, DialogService>();
 
@@ -240,6 +274,7 @@ public partial class App : Application
         servicios.AddSingleton<ProductoFormViewModel>();
         servicios.AddSingleton<AlmacenViewModel>();
         servicios.AddSingleton<CaducidadViewModel>();
+        servicios.AddSingleton<VenderViewModel>();
 
         // Views
         servicios.AddSingleton<LoginWindow>();
