@@ -62,6 +62,26 @@ public class AcentosTests : IAsyncLifetime
         guardado.NombreCompleto.Should().Be("Sofía Peña Muñoz");
     }
 
+    /// <summary>
+    /// El catálogo de permisos se siembra desde 002_seed_data.sql. Si el script
+    /// se ejecuta con una codificación equivocada, "Almacén" y "Configuración"
+    /// quedan como basura y así se ven en las casillas de Usuarios (le pasó a
+    /// Yuber el 2026-07-12). Este test lo detecta.
+    /// </summary>
+    [Fact]
+    public async Task CatalogoDePermisos_SeSiembraConLosAcentosCorrectos()
+    {
+        var permisos = await _usuarios.ObtenerCatalogoPermisosAsync();
+
+        permisos.Should().Contain(p => p.Codigo == "almacen" && p.Nombre == "Almacén");
+        permisos.Should().Contain(p => p.Codigo == "configuracion" && p.Nombre == "Configuración");
+        permisos.Should().Contain(p => p.Codigo == "caducidad" &&
+                                       p.Descripcion!.Contains("Semáforo"));
+        // Nada de mojibake: los bytes UTF-8 mal interpretados producen Ã, Â, ├, ®…
+        permisos.Should().OnlyContain(p =>
+            !p.Nombre.Contains('Ã') && !p.Nombre.Contains('Â') && !p.Nombre.Contains('├'));
+    }
+
     [Fact]
     public async Task Cliente_ConAcentos_SeGuardaYSeLeeIgual()
     {

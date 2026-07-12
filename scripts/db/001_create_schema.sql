@@ -10,6 +10,10 @@
 -- usando los marcadores "-- @bloque".
 -- =============================================================
 
+-- Los scripts están en UTF-8. Sin esto, el cliente mysql.exe asume la
+-- codificación de la consola y guarda 'Almacén' como basura (mojibake).
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS pos500_db
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;

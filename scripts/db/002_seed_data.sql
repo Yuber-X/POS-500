@@ -7,6 +7,10 @@
 -- (patrón PrestControl) — jamás contraseñas en texto plano aquí.
 -- =============================================================
 
+-- Los scripts están en UTF-8. Sin esto, el cliente mysql.exe asume la
+-- codificación de la consola y guarda 'Almacén' como basura (mojibake).
+SET NAMES utf8mb4;
+
 USE pos500_db;
 
 -- Roles (los 4 de la spec; el rol 'USER' del POS-400 se descarta)
