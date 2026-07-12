@@ -4,6 +4,29 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hor
 
 ## [Unreleased]
 
+### Added — Fase 4 (Operaciones, 2026-07-12)
+- **Buscar Comprobante**: búsqueda por número de factura o cliente y rango de fechas evaluado
+  por **día de negocio** (UTC-4: una venta de las 11pm pertenece a ese día). El alcance lo
+  impone `FacturaService`, no la UI: sin `comprobantes_todos` un Cajero solo ve sus facturas
+  aunque manipule los filtros.
+- **Reimpresión**: el ticket sale idéntico al original (mismos totales, líneas y tasa de ITBIS
+  histórica). Camino único compartido con la venta (`App.MostrarTicket`).
+- **Anulación de facturas** (permiso `facturas_anular`): motivo obligatorio, **devuelve el stock**
+  al inventario, marca `estado='anulada'` y queda auditada con acción `anular`. La factura nunca
+  se borra. Anular dos veces es imposible (el UPDATE exige `estado='emitida'`), así que el stock
+  jamás se duplica.
+- **Cuadre de Caja**: facturas y total vendido, desglose por método de pago (calculado en SQL),
+  **tiempo activo** del turno (tabla `sesion`, contando la sesión en curso), y las anuladas
+  informadas aparte sin sumar al total. El cierre es **inmutable** (UNIQUE usuario+fecha).
+  Un Cajero solo ve y cierra su propio turno; con `cuadre_todos` se elige cajero.
+- `IDialogService.PedirTexto` + `PedirTextoWindow` (WPF no trae input box) para el motivo de anulación.
+- 9 tests de integración nuevos (61 en total): anulación devuelve stock una sola vez, sin permiso
+  no toca nada, el Cajero no puede espiar facturas ajenas, cuadre excluye anuladas, cierre único.
+
+### Fixed
+- `FacturaRepository`: el SELECT del detalle concatenaba columnas después del FROM y MySQL las
+  leía como tablas ("Unknown database 'f'"). Columnas y FROM ahora van separados.
+
 ### Added — Ajustes de Yuber + Configuración inicial (2026-07-12)
 - **Pantalla Configuración** (EXCLUSIVA del Admin) con 4 secciones: Datos del negocio
   (nombre y RNC opcional, se imprimen en el ticket), Cálculos e impuestos (ITBIS

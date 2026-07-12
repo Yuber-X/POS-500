@@ -1,0 +1,60 @@
+using POS500.Common;
+using POS500.Data;
+using POS500.Models;
+
+namespace POS500.Services;
+
+/// <summary>
+/// Cuadre de caja. Permisos (spec §6):
+///  · 'cuadre'        → solo su propio turno
+///  · 'cuadre_todos'  → el de cualquier cajero
+/// Una vez cerrado es INMUTABLE (spec §9.8).
+/// </summary>
+public class CuadreService
+{
+    private readonly CuadreRepository _cuadres;
+    private readonly AuditoriaService _auditoria;
+
+    public CuadreService(CuadreRepository cuadres, AuditoriaService auditoria)
+    {
+        _cuadres = cuadres;
+        _auditoria = auditoria;
+    }
+
+    public static bool PuedeVerTodos => SesionActual.TienePermiso("cuadre_todos");
+
+    public Task<List<(long Id, string Nombre)>> ObtenerCajerosAsync(CancellationToken ct = default) =>
+        _cuadres.ObtenerCajerosAsync(ct);
+
+    /// <summary>
+    /// Cuadre de un cajero en un día. Sin 'cuadre_todos' solo se permite el
+    /// propio: un Cajero no puede espiar la caja de otro.
+    /// </summary>
+    public Task<CuadreResumen> CalcularAsync(long usuarioId, DateOnly fecha, CancellationToken ct = default)
+    {
+        if (!SesionActual.TienePermiso("cuadre"))
+            throw new InvalidOperationException("No tienes permiso para ver el cuadre de caja.");
+        if (!PuedeVerTodos && usuarioId != SesionActual.Id)
+            throw new InvalidOperationException("Solo puedes ver el cuadre de tu propio turno.");
+
+        return _cuadres.CalcularAsync(usuarioId, fecha, ct);
+    }
+
+    /// <summary>Cierra el turno: lo persiste (ya no cambia) y lo audita.</summary>
+    public async Task CerrarAsync(CuadreResumen cuadre, CancellationToken ct = default)
+    {
+        if (!SesionActual.TienePermiso("cuadre"))
+            throw new InvalidOperationException("No tienes permiso para cerrar el cuadre.");
+        if (!PuedeVerTodos && cuadre.UsuarioId != SesionActual.Id)
+            throw new InvalidOperationException("Solo puedes cerrar tu propio turno.");
+        if (cuadre.YaCerrado)
+            throw new InvalidOperationException(
+                $"El cuadre de {cuadre.NombreCajero} del {cuadre.Fecha:dd/MM/yyyy} ya fue cerrado.");
+
+        await _cuadres.CerrarAsync(cuadre, ct);
+        await _auditoria.RegistrarAsync(AccionAuditoria.Crear, DbNames.CuadreCaja, cuadre.UsuarioId,
+            $"Cuadre cerrado — {cuadre.NombreCajero}, {cuadre.Fecha:dd/MM/yyyy}: " +
+            $"{cuadre.TotalFacturas} facturas, total {cuadre.TotalVendido:0.00} " +
+            $"(efectivo {cuadre.TotalEfectivo:0.00}), tiempo activo {cuadre.TiempoActivoTexto}", ct);
+    }
+}

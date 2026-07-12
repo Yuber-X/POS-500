@@ -134,6 +134,63 @@ public record VentaResultado(
     string? NombreCliente,
     MetodoPagoFactura MetodoPago);
 
+/// <summary>Fila de la lista de comprobantes (sin sus líneas).</summary>
+public record FacturaResumen(
+    long Id,
+    string NumeroFactura,
+    DateTime FechaEmisionUtc,
+    string? NombreCliente,
+    string NombreCajero,
+    long UsuarioId,
+    decimal Total,
+    MetodoPagoFactura MetodoPago,
+    EstadoFactura Estado,
+    string? AnuladaMotivo);
+
+/// <summary>Línea de una factura ya emitida (leída de BD).</summary>
+public record FacturaLinea(long ProductoId, string NombreProducto, int Cantidad,
+    decimal PrecioUnitario, decimal Subtotal);
+
+/// <summary>Factura completa para ver el detalle y reimprimir el ticket.</summary>
+public record FacturaCompleta(FacturaResumen Resumen, VentaTotales Totales,
+    decimal? EfectivoRecibido, decimal? Cambio, IReadOnlyList<FacturaLinea> Lineas);
+
+/// <summary>Filtros de la búsqueda de comprobantes.</summary>
+public record FiltroComprobantes(
+    string? Texto,          // número de factura o nombre de cliente
+    DateOnly? Desde,        // día de negocio (UTC-4)
+    DateOnly? Hasta,
+    long? UsuarioId,        // null = todos (requiere permiso comprobantes_todos)
+    int Limite = 200);
+
+/// <summary>Totales del cuadre de un cajero en un día de negocio.</summary>
+public record CuadreResumen(
+    long UsuarioId,
+    string NombreCajero,
+    DateOnly Fecha,
+    int TotalFacturas,
+    decimal TotalVendido,
+    decimal TotalEfectivo,
+    decimal TotalTarjeta,
+    decimal TotalTransferencia,
+    decimal TotalMixto,
+    int FacturasAnuladas,
+    decimal MontoAnulado,
+    int TiempoActivoSegundos,
+    bool YaCerrado)
+{
+    public string TiempoActivoTexto
+    {
+        get
+        {
+            var t = TimeSpan.FromSeconds(TiempoActivoSegundos);
+            return t.TotalHours >= 1
+                ? $"{(int)t.TotalHours}h {t.Minutes}min"
+                : $"{t.Minutes}min";
+        }
+    }
+}
+
 /// <summary>Filtros del visor de Historial (auditoría).</summary>
 public record FiltroAuditoria(
     DateOnly? Desde,

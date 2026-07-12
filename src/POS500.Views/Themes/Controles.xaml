@@ -462,6 +462,25 @@
     </Style.Triggers>
   </Style>
 
+  <!-- Estado de una factura: emitida / anulada -->
+  <Style x:Key="Pill.EstadoFactura" TargetType="Border" BasedOn="{StaticResource Pill}">
+    <Setter Property="Background" Value="{DynamicResource Brush.Pagado.Fondo}" />
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Estado}" Value="{x:Static m:EstadoFactura.Anulada}">
+        <Setter Property="Background" Value="{DynamicResource Brush.EnMora.Fondo}" />
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="Pill.EstadoFactura.Texto" TargetType="TextBlock" BasedOn="{StaticResource Pill.Texto}">
+    <Setter Property="Foreground" Value="{DynamicResource Brush.Pagado.Texto}" />
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Estado}" Value="{x:Static m:EstadoFactura.Anulada}">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.EnMora.Texto}" />
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
   <!-- Pill del semáforo de cobros: colorea según la propiedad Semaforo de la fila -->
 
 

@@ -43,6 +43,12 @@
       <DataTemplate DataType="{x:Type vm:CaducidadViewModel}">
         <views:CaducidadView />
       </DataTemplate>
+      <DataTemplate DataType="{x:Type vm:ComprobantesViewModel}">
+        <views:ComprobantesView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vm:CuadreViewModel}">
+        <views:CuadreView />
+      </DataTemplate>
       <DataTemplate DataType="{x:Type vm:ConfiguracionViewModel}">
         <views:ConfiguracionView />
       </DataTemplate>

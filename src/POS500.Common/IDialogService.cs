@@ -12,4 +12,10 @@ public interface IDialogService
     void Informar(string titulo, string mensaje);
 
     void MostrarError(string titulo, string mensaje);
+
+    /// <summary>
+    /// Pide un texto al usuario (ej: motivo de anulación).
+    /// Devuelve null si cancela.
+    /// </summary>
+    string? PedirTexto(string titulo, string mensaje, string textoInicial = "");
 }

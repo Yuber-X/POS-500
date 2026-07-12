@@ -1,0 +1,146 @@
+using MySqlConnector;
+using POS500.Common;
+using POS500.Models;
+
+namespace POS500.Data;
+
+/// <summary>
+/// Cuadre de caja: totales del día por cajero. Los montos se calculan en SQL
+/// (nunca sumando en la UI) y el día se evalúa por DÍA DE NEGOCIO (UTC-4):
+/// una venta de las 11pm pertenece a ese día, no al siguiente en UTC.
+/// Las facturas anuladas NO suman al vendido, pero se informan aparte.
+/// </summary>
+public class CuadreRepository
+{
+    private readonly ConexionFactory _factory;
+
+    public CuadreRepository(ConexionFactory factory) => _factory = factory;
+
+    /// <summary>Calcula el cuadre en vivo (no lo persiste).</summary>
+    public async Task<CuadreResumen> CalcularAsync(long usuarioId, DateOnly fecha, CancellationToken ct = default)
+    {
+        using var conexion = await _factory.AbrirAsync(ct);
+
+        string nombreCajero;
+        using (var cmd = conexion.CreateCommand())
+        {
+            cmd.CommandText =
+                $"SELECT TRIM(CONCAT(nombre, ' ', COALESCE(apellido, ''))) FROM {DbNames.Usuario} WHERE id = @id;";
+            cmd.Parameters.AddWithValue("@id", usuarioId);
+            nombreCajero = (await cmd.ExecuteScalarAsync(ct))?.ToString() ?? "—";
+        }
+
+        using var totalesCmd = conexion.CreateCommand();
+        totalesCmd.CommandText = $"""
+            SELECT
+              COALESCE(SUM(estado = 'emitida'), 0)                                      AS facturas,
+              COALESCE(SUM(CASE WHEN estado = 'emitida' THEN total END), 0.00)          AS vendido,
+              COALESCE(SUM(CASE WHEN estado = 'emitida' AND metodo_pago = 'efectivo'
+                                THEN total END), 0.00)                                  AS efectivo,
+              COALESCE(SUM(CASE WHEN estado = 'emitida' AND metodo_pago = 'tarjeta'
+                                THEN total END), 0.00)                                  AS tarjeta,
+              COALESCE(SUM(CASE WHEN estado = 'emitida' AND metodo_pago = 'transferencia'
+                                THEN total END), 0.00)                                  AS transferencia,
+              COALESCE(SUM(CASE WHEN estado = 'emitida' AND metodo_pago = 'mixto'
+                                THEN total END), 0.00)                                  AS mixto,
+              COALESCE(SUM(estado = 'anulada'), 0)                                      AS anuladas,
+              COALESCE(SUM(CASE WHEN estado = 'anulada' THEN total END), 0.00)          AS monto_anulado
+            FROM {DbNames.Factura}
+            WHERE usuario_id = @usuarioId
+              AND DATE(DATE_SUB(fecha_emision, INTERVAL 4 HOUR)) = @fecha;
+            """;
+        totalesCmd.Parameters.AddWithValue("@usuarioId", usuarioId);
+        totalesCmd.Parameters.AddWithValue("@fecha", fecha.ToDateTime(TimeOnly.MinValue));
+
+        using var reader = await totalesCmd.ExecuteReaderAsync(ct);
+        await reader.ReadAsync(ct);
+
+        var resumen = new CuadreResumen(
+            usuarioId, nombreCajero, fecha,
+            Convert.ToInt32(reader["facturas"]),
+            reader.GetDecimal("vendido"),
+            reader.GetDecimal("efectivo"),
+            reader.GetDecimal("tarjeta"),
+            reader.GetDecimal("transferencia"),
+            reader.GetDecimal("mixto"),
+            Convert.ToInt32(reader["anuladas"]),
+            reader.GetDecimal("monto_anulado"),
+            TiempoActivoSegundos: 0,
+            YaCerrado: false);
+        await reader.CloseAsync();
+
+        var tiempo = await CalcularTiempoActivoAsync(conexion, usuarioId, fecha, ct);
+        var cerrado = await EstaCerradoAsync(conexion, usuarioId, fecha, ct);
+        return resumen with { TiempoActivoSegundos = tiempo, YaCerrado = cerrado };
+    }
+
+    /// <summary>
+    /// Suma la duración de las sesiones del día. Una sesión aún abierta
+    /// (logout_at NULL) cuenta hasta ahora — es el turno en curso.
+    /// </summary>
+    private static async Task<int> CalcularTiempoActivoAsync(
+        MySqlConnection conexion, long usuarioId, DateOnly fecha, CancellationToken ct)
+    {
+        using var cmd = conexion.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT COALESCE(SUM(TIMESTAMPDIFF(SECOND, login_at,
+                       COALESCE(logout_at, UTC_TIMESTAMP()))), 0)
+            FROM {DbNames.Sesion}
+            WHERE usuario_id = @usuarioId
+              AND DATE(DATE_SUB(login_at, INTERVAL 4 HOUR)) = @fecha;
+            """;
+        cmd.Parameters.AddWithValue("@usuarioId", usuarioId);
+        cmd.Parameters.AddWithValue("@fecha", fecha.ToDateTime(TimeOnly.MinValue));
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
+    }
+
+    private static async Task<bool> EstaCerradoAsync(
+        MySqlConnection conexion, long usuarioId, DateOnly fecha, CancellationToken ct)
+    {
+        using var cmd = conexion.CreateCommand();
+        cmd.CommandText =
+            $"SELECT COUNT(*) FROM {DbNames.CuadreCaja} WHERE usuario_id = @usuarioId AND fecha = @fecha;";
+        cmd.Parameters.AddWithValue("@usuarioId", usuarioId);
+        cmd.Parameters.AddWithValue("@fecha", fecha.ToDateTime(TimeOnly.MinValue));
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct)) > 0;
+    }
+
+    /// <summary>
+    /// Persiste el cierre. Es inmutable (spec §9.8): la UNIQUE (usuario, fecha)
+    /// impide cerrar dos veces el mismo turno.
+    /// </summary>
+    public async Task CerrarAsync(CuadreResumen cuadre, CancellationToken ct = default)
+    {
+        using var conexion = await _factory.AbrirAsync(ct);
+        using var cmd = conexion.CreateCommand();
+        cmd.CommandText = $"""
+            INSERT INTO {DbNames.CuadreCaja}
+                (usuario_id, fecha, total_facturas, total_vendido, tiempo_activo_segundos)
+            VALUES (@usuarioId, @fecha, @facturas, @vendido, @tiempo);
+            """;
+        cmd.Parameters.AddWithValue("@usuarioId", cuadre.UsuarioId);
+        cmd.Parameters.AddWithValue("@fecha", cuadre.Fecha.ToDateTime(TimeOnly.MinValue));
+        cmd.Parameters.AddWithValue("@facturas", cuadre.TotalFacturas);
+        cmd.Parameters.AddWithValue("@vendido", cuadre.TotalVendido);
+        cmd.Parameters.AddWithValue("@tiempo", cuadre.TiempoActivoSegundos);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>Cajeros con actividad en el día (para el selector del Supervisor/Admin).</summary>
+    public async Task<List<(long Id, string Nombre)>> ObtenerCajerosAsync(CancellationToken ct = default)
+    {
+        using var conexion = await _factory.AbrirAsync(ct);
+        using var cmd = conexion.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT id, TRIM(CONCAT(nombre, ' ', COALESCE(apellido, ''))) AS nombre_completo
+            FROM {DbNames.Usuario}
+            WHERE activo = 1
+            ORDER BY nombre;
+            """;
+        var lista = new List<(long, string)>();
+        using var reader = await cmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+            lista.Add((reader.GetInt64("id"), reader.GetString("nombre_completo")));
+        return lista;
+    }
+}

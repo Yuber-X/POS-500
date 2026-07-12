@@ -21,5 +21,14 @@ public class DialogService : IDialogService
         MessageBox.Show(Propietaria(), mensaje, titulo,
             MessageBoxButton.OK, MessageBoxImage.Error);
 
+    public string? PedirTexto(string titulo, string mensaje, string textoInicial = "")
+    {
+        var ventana = new POS500.Views.PedirTextoWindow(titulo, mensaje, textoInicial)
+        {
+            Owner = Propietaria()
+        };
+        return ventana.ShowDialog() == true ? ventana.Resultado : null;
+    }
+
     private static Window Propietaria() => Application.Current.MainWindow;
 }

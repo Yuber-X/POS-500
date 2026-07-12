@@ -35,8 +35,13 @@
 - [x] ITBIS activable/desactivable: al apagarlo desaparece de Vender y del ticket, y las facturas se emiten con itbis=0 e itbis_tasa=0
 - [x] Pantalla Configuración (solo Admin) creada con 4 secciones: Datos del negocio · Cálculos e impuestos · Ventas y facturación · Impresión y ticket
 
-## Fase 4 — Operaciones
-- [ ] Buscar Comprobante (+reimpresión), Cuadre de Caja, Anulación con permiso
+## Fase 4 — Operaciones (COMPLETA salvo prueba manual)
+- [x] Buscar Comprobante: filtros por número/cliente y rango de fechas (por DÍA DE NEGOCIO, UTC-4); un Cajero solo ve SUS facturas (el service fuerza el alcance, no la UI), con `comprobantes_todos` se ven todas
+- [x] Reimpresión: mismo ticket que el original (FacturaService.AVentaResultado → TicketVisualFactory); al reimprimir siempre se muestra vista previa
+- [x] Anulación (permiso `facturas_anular`): estado='anulada' + motivo obligatorio, DEVUELVE el stock, auditada con acción 'anular'; imposible anular dos veces (el UPDATE exige estado='emitida'); la factura NUNCA se borra
+- [x] Cuadre de Caja: totales por método de pago (SQL), tiempo activo desde `sesion`, anuladas informadas aparte sin sumar; cierre inmutable (UNIQUE usuario+fecha); un Cajero solo ve/cierra su turno
+- [x] IDialogService.PedirTexto + PedirTextoWindow (motivo de anulación)
+- [ ] Prueba manual de Yuber: vender → buscar comprobante → reimprimir → anular → ver cuadre
 
 ## Fase 5 — Analítica
 - [ ] Dashboard KPIs, Reportes por fecha, gráfico LiveCharts

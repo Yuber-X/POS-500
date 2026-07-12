@@ -78,7 +78,13 @@ public partial class App : Application
         main.RegistrarPagina(Pagina.Productos, productos);
         main.RegistrarPagina(Pagina.Almacen, _servicios.GetRequiredService<AlmacenViewModel>());
         main.RegistrarPagina(Pagina.Caducidad, _servicios.GetRequiredService<CaducidadViewModel>());
+        main.RegistrarPagina(Pagina.Cuadre, _servicios.GetRequiredService<CuadreViewModel>());
         main.RegistrarPagina(Pagina.Configuracion, _servicios.GetRequiredService<ConfiguracionViewModel>());
+
+        // Comprobantes: reimprimir usa el MISMO ticket que la venta original
+        var comprobantes = _servicios.GetRequiredService<ComprobantesViewModel>();
+        main.RegistrarPagina(Pagina.Comprobantes, comprobantes);
+        comprobantes.ReimpresionSolicitada += factura => MostrarTicket(factura, esReimpresion: true);
 
         // Guardar la configuración (ITBIS, cliente en venta, datos del negocio)
         // repercute de inmediato en Vender aunque ya estuviera cargada
@@ -86,52 +92,7 @@ public partial class App : Application
             () => _ = vender.RefrescarAsync();
 
         // Vender → ticket (la venta ya está persistida; imprimir puede fallar sin riesgo)
-        vender.VentaRegistrada += resultado =>
-        {
-            try
-            {
-                var negocio = _servicios.GetRequiredService<ConfiguracionNegocioService>().Actual;
-                var ajustes = _servicios.GetRequiredService<POS500.Common.AjustesLocales>();
-                var visual = POS500.Printing.TicketVisualFactory.Crear(
-                    resultado, negocio, POS500.Common.SesionActual.Nombre,
-                    ajustes.TicketEncabezado, ajustes.TicketPie);
-                var descripcion = $"Ticket {resultado.NumeroFactura}";
-
-                if (ajustes.MostrarVistaPreviaTicket)
-                {
-                    new TicketWindow(visual, descripcion, ajustes.CopiasTicket)
-                    {
-                        Owner = MainWindow
-                    }.ShowDialog();
-                    return;
-                }
-
-                // Default (pedido Yuber 2026-07-12): imprimir directo, sin preguntar.
-                // Si la impresora falla, la venta YA está registrada: se abre la
-                // vista previa como plan B para reintentar.
-                try
-                {
-                    POS500.Printing.ImpresoraTickets.ImprimirDirecto(
-                        visual, descripcion, ajustes.CopiasTicket, ajustes.ImpresoraPredeterminada);
-                }
-                catch (Exception exImpresion)
-                {
-                    Log.Warning(exImpresion, "Fallo la impresión directa de {Descripcion}", descripcion);
-                    new TicketWindow(visual, descripcion, ajustes.CopiasTicket)
-                    {
-                        Owner = MainWindow
-                    }.ShowDialog();
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex, "Error mostrando el ticket {Numero}", resultado.NumeroFactura);
-                MessageBox.Show(
-                    $"La venta {resultado.NumeroFactura} quedó registrada, pero no se pudo " +
-                    $"mostrar el ticket.\n\n{ex.Message}", "POS-500",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
-        };
+        vender.VentaRegistrada += resultado => MostrarTicket(resultado, esReimpresion: false);
 
         // Clientes: lista ↔ formulario
         clientes.NuevoSolicitado += () =>
@@ -160,6 +121,59 @@ public partial class App : Application
         });
         productoForm.Guardado += _ => main.VolverA(Pagina.Productos);
         productoForm.Cancelado += () => main.VolverA(Pagina.Productos);
+    }
+
+    /// <summary>
+    /// Genera el ticket y lo imprime. Camino ÚNICO para la venta recién cobrada
+    /// y para la reimpresión desde Comprobantes: el papel sale idéntico.
+    /// Por defecto imprime directo, sin preguntar (pedido Yuber 2026-07-12);
+    /// la vista previa es opcional y actúa de plan B si la impresora falla.
+    /// La factura YA está en la base de datos: nada de esto la puede afectar.
+    /// </summary>
+    private void MostrarTicket(POS500.Models.VentaResultado factura, bool esReimpresion)
+    {
+        var descripcion = (esReimpresion ? "Reimpresión " : "Ticket ") + factura.NumeroFactura;
+        try
+        {
+            var negocio = _servicios!.GetRequiredService<ConfiguracionNegocioService>().Actual;
+            var ajustes = _servicios.GetRequiredService<POS500.Common.AjustesLocales>();
+            var visual = POS500.Printing.TicketVisualFactory.Crear(
+                factura, negocio, POS500.Common.SesionActual.Nombre,
+                ajustes.TicketEncabezado, ajustes.TicketPie);
+
+            // Al reimprimir siempre se muestra la vista previa: el cajero está
+            // buscando ese comprobante, no cobrando a un cliente que espera
+            if (esReimpresion || ajustes.MostrarVistaPreviaTicket)
+            {
+                new TicketWindow(visual, descripcion, ajustes.CopiasTicket)
+                {
+                    Owner = MainWindow
+                }.ShowDialog();
+                return;
+            }
+
+            try
+            {
+                POS500.Printing.ImpresoraTickets.ImprimirDirecto(
+                    visual, descripcion, ajustes.CopiasTicket, ajustes.ImpresoraPredeterminada);
+            }
+            catch (Exception exImpresion)
+            {
+                Log.Warning(exImpresion, "Falló la impresión directa de {Descripcion}", descripcion);
+                new TicketWindow(visual, descripcion, ajustes.CopiasTicket)
+                {
+                    Owner = MainWindow
+                }.ShowDialog();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Error generando el ticket {Numero}", factura.NumeroFactura);
+            MessageBox.Show(
+                $"La factura {factura.NumeroFactura} está registrada, pero no se pudo " +
+                $"generar el ticket.\n\n{ex.Message}", "POS-500",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     /// <summary>Envuelve la apertura async de un formulario para que un error no tumbe la app.</summary>
@@ -283,6 +297,7 @@ public partial class App : Application
         servicios.AddSingleton<ProductoRepository>();
         servicios.AddSingleton<FacturaRepository>();
         servicios.AddSingleton<ConfiguracionNegocioRepository>();
+        servicios.AddSingleton<CuadreRepository>();
 
         // Services
         servicios.AddSingleton<AuditoriaService>();
@@ -291,6 +306,8 @@ public partial class App : Application
         servicios.AddSingleton<ProductoService>();
         servicios.AddSingleton<ConfiguracionNegocioService>();
         servicios.AddSingleton<VentaService>();
+        servicios.AddSingleton<FacturaService>();
+        servicios.AddSingleton<CuadreService>();
         servicios.AddSingleton(POS500.Common.AjustesLocales.Cargar());
         servicios.AddSingleton<POS500.Common.IDialogService, DialogService>();
 
@@ -304,6 +321,8 @@ public partial class App : Application
         servicios.AddSingleton<AlmacenViewModel>();
         servicios.AddSingleton<CaducidadViewModel>();
         servicios.AddSingleton<VenderViewModel>();
+        servicios.AddSingleton<ComprobantesViewModel>();
+        servicios.AddSingleton<CuadreViewModel>();
         servicios.AddSingleton<ConfiguracionViewModel>();
 
         // Views
