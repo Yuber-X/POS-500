@@ -34,6 +34,8 @@ public partial class App : Application
             return;
         }
 
+        ConectarModulos();
+
         var login = _servicios.GetRequiredService<LoginWindow>();
         var loginVm = _servicios.GetRequiredService<LoginViewModel>();
 
@@ -53,6 +55,66 @@ public partial class App : Application
         };
 
         login.Show();
+    }
+
+    /// <summary>
+    /// Registra los VMs reales de cada módulo en el shell y cablea la
+    /// navegación de los formularios (lista ↔ nuevo/editar).
+    /// </summary>
+    private void ConectarModulos()
+    {
+        var main = _servicios!.GetRequiredService<MainViewModel>();
+        var clientes = _servicios.GetRequiredService<ClientesViewModel>();
+        var clienteForm = _servicios.GetRequiredService<ClienteFormViewModel>();
+        var productos = _servicios.GetRequiredService<ProductosViewModel>();
+        var productoForm = _servicios.GetRequiredService<ProductoFormViewModel>();
+
+        main.RegistrarPagina(Pagina.Clientes, clientes);
+        main.RegistrarPagina(Pagina.Productos, productos);
+        main.RegistrarPagina(Pagina.Almacen, _servicios.GetRequiredService<AlmacenViewModel>());
+        main.RegistrarPagina(Pagina.Caducidad, _servicios.GetRequiredService<CaducidadViewModel>());
+
+        // Clientes: lista ↔ formulario
+        clientes.NuevoSolicitado += () =>
+        {
+            clienteForm.PrepararNuevo();
+            main.MostrarSubpagina(Pagina.Clientes, clienteForm, "Nuevo cliente");
+        };
+        clientes.EdicionSolicitada += id => _ = AbrirEdicionAsync(async () =>
+        {
+            await clienteForm.PrepararEdicionAsync(id);
+            main.MostrarSubpagina(Pagina.Clientes, clienteForm, "Editar cliente");
+        });
+        clienteForm.Guardado += _ => main.VolverA(Pagina.Clientes);
+        clienteForm.Cancelado += () => main.VolverA(Pagina.Clientes);
+
+        // Productos: lista ↔ formulario
+        productos.NuevoSolicitado += () =>
+        {
+            productoForm.PrepararNuevo();
+            main.MostrarSubpagina(Pagina.Productos, productoForm, "Nuevo producto");
+        };
+        productos.EdicionSolicitada += id => _ = AbrirEdicionAsync(async () =>
+        {
+            await productoForm.PrepararEdicionAsync(id);
+            main.MostrarSubpagina(Pagina.Productos, productoForm, "Editar producto");
+        });
+        productoForm.Guardado += _ => main.VolverA(Pagina.Productos);
+        productoForm.Cancelado += () => main.VolverA(Pagina.Productos);
+    }
+
+    /// <summary>Envuelve la apertura async de un formulario para que un error no tumbe la app.</summary>
+    private async Task AbrirEdicionAsync(Func<Task> abrir)
+    {
+        try
+        {
+            await abrir();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "No se pudo abrir el formulario de edición");
+            MessageBox.Show(ex.Message, "POS-500", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     /// <summary>
@@ -158,16 +220,26 @@ public partial class App : Application
         servicios.AddSingleton<UsuarioRepository>();
         servicios.AddSingleton<SesionRepository>();
         servicios.AddSingleton<AuditoriaRepository>();
+        servicios.AddSingleton<ClienteRepository>();
+        servicios.AddSingleton<ProductoRepository>();
 
         // Services
         servicios.AddSingleton<AuditoriaService>();
         servicios.AddSingleton<AuthService>();
+        servicios.AddSingleton<ClienteService>();
+        servicios.AddSingleton<ProductoService>();
         servicios.AddSingleton(POS500.Common.AjustesLocales.Cargar());
         servicios.AddSingleton<POS500.Common.IDialogService, DialogService>();
 
         // ViewModels
         servicios.AddSingleton<LoginViewModel>();
         servicios.AddSingleton<MainViewModel>();
+        servicios.AddSingleton<ClientesViewModel>();
+        servicios.AddSingleton<ClienteFormViewModel>();
+        servicios.AddSingleton<ProductosViewModel>();
+        servicios.AddSingleton<ProductoFormViewModel>();
+        servicios.AddSingleton<AlmacenViewModel>();
+        servicios.AddSingleton<CaducidadViewModel>();
 
         // Views
         servicios.AddSingleton<LoginWindow>();

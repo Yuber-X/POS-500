@@ -13,8 +13,13 @@
 - [x] VerificadorBaseDatos desde el día 1 (ejecuta 001+002 embebidos, triggers como bloques separados)
 - [ ] Prueba manual de Yuber: wizard → login → sidebar según rol
 
-## Fase 2 — Datos maestros
-- [ ] Clientes (CRUD), Productos (CRUD + caducidad), Almacén, Caducidad (semáforo)
+## Fase 2 — Datos maestros (COMPLETA salvo prueba manual)
+- [x] Clientes: lista con búsqueda + form nuevo/editar + eliminar (soft) — botones de edición solo con permiso clientes_editar
+- [x] Productos: lista con búsqueda y filtros (stock bajo/con caducidad/sin stock) + form + eliminar (soft); cambios de precio/stock auditados con antes→después
+- [x] Almacén: 4 tarjetas de totales (SQL) + tabla solo lectura con valor en stock
+- [x] Caducidad: semáforo mensual del POS-400 mapeado a 4 colores (CalculadoraCaducidad, 100% ramas testeadas) + contadores de críticos/próximos
+- [ ] Prueba manual de Yuber (crear cliente/producto, ver semáforo)
+- [ ] Ficha de cliente con historial de compras — llega con Facturación (Fase 3/4)
 
 ## Fase 3 — Ventas y facturación
 - [ ] Vender: búsqueda, carrito, ITBIS sobre subtotal, stock, **cliente OPCIONAL** (y ocultable por Configuración → solo código de compra)

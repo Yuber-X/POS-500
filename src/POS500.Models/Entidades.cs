@@ -44,6 +44,43 @@ public class Sesion
     public string? IpLocal { get; set; }
 }
 
+/// <summary>Cliente del negocio. Cedula OPCIONAL (retail). Soft delete.</summary>
+public class Cliente
+{
+    public long Id { get; set; }
+    public string? Cedula { get; set; }
+    public string Nombre { get; set; } = string.Empty;
+    public string? Telefono { get; set; }
+    public string? Direccion { get; set; }
+    public string? Notas { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime? UpdatedAtUtc { get; set; }
+}
+
+/// <summary>Datos editables de un cliente (formulario nuevo/editar).</summary>
+public record ClienteDatos(string? Cedula, string Nombre, string? Telefono, string? Direccion, string? Notas);
+
+/// <summary>Producto del inventario. Codigo (barras) opcional. Soft delete.</summary>
+public class Producto
+{
+    public long Id { get; set; }
+    public string? Codigo { get; set; }
+    public string Nombre { get; set; } = string.Empty;
+    public decimal Precio { get; set; }
+    public int Cantidad { get; set; }
+    public string? Descripcion { get; set; }
+    public DateOnly? FechaCaducidad { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public DateTime? UpdatedAtUtc { get; set; }
+}
+
+/// <summary>Datos editables de un producto (formulario nuevo/editar).</summary>
+public record ProductoDatos(string? Codigo, string Nombre, decimal Precio, int Cantidad,
+    string? Descripcion, DateOnly? FechaCaducidad);
+
+/// <summary>Totales del módulo Almacén (calculados en SQL, no en UI).</summary>
+public record AlmacenTotales(int TotalProductos, long TotalUnidades, decimal ValorInventario);
+
 /// <summary>Filtros del visor de Historial (auditoría).</summary>
 public record FiltroAuditoria(
     DateOnly? Desde,

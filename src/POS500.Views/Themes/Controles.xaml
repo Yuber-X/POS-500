@@ -427,6 +427,41 @@
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
 
+  <!-- Semáforo de caducidad (POS-500): regla mensual del POS-400 en 4 colores -->
+  <Style x:Key="Pill.Caducidad" TargetType="Border" BasedOn="{StaticResource Pill}">
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Semaforo}" Value="{x:Static m:SemaforoCaducidad.Verde}">
+        <Setter Property="Background" Value="{DynamicResource Brush.AlDia.Fondo}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Semaforo}" Value="{x:Static m:SemaforoCaducidad.Amarillo}">
+        <Setter Property="Background" Value="{DynamicResource Brush.PorVencer.Fondo}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Semaforo}" Value="{x:Static m:SemaforoCaducidad.Naranja}">
+        <Setter Property="Background" Value="{DynamicResource Brush.Vencido.Fondo}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Semaforo}" Value="{x:Static m:SemaforoCaducidad.Rojo}">
+        <Setter Property="Background" Value="{DynamicResource Brush.EnMora.Fondo}" />
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
+  <Style x:Key="Pill.Caducidad.Texto" TargetType="TextBlock" BasedOn="{StaticResource Pill.Texto}">
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Semaforo}" Value="{x:Static m:SemaforoCaducidad.Verde}">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.AlDia.Texto}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Semaforo}" Value="{x:Static m:SemaforoCaducidad.Amarillo}">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.PorVencer.Texto}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Semaforo}" Value="{x:Static m:SemaforoCaducidad.Naranja}">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Vencido.Texto}" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding Semaforo}" Value="{x:Static m:SemaforoCaducidad.Rojo}">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.EnMora.Texto}" />
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+
   <!-- Pill del semáforo de cobros: colorea según la propiedad Semaforo de la fila -->
 
 

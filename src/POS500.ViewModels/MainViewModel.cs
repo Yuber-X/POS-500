@@ -135,9 +135,28 @@ public partial class MainViewModel : ObservableObject
         PaginaActual = destino;
         PaginaActualVm = _paginas[destino];
         TituloPagina = Titulos[destino];
+
+        // Las páginas de datos recargan al entrar (fire-and-forget: la UI
+        // no se bloquea y el VM maneja sus propios errores)
+        if (PaginaActualVm is IPaginaAsincrona pagina)
+            _ = pagina.RefrescarAsync();
     }
 
     /// <summary>Sustituye el placeholder por el ViewModel real (usado por fases futuras).</summary>
     public void RegistrarPagina(Pagina pagina, object viewModel) =>
         _paginas[pagina] = viewModel;
+
+    /// <summary>
+    /// Muestra un VM que no es página del sidebar (formularios nuevo/editar)
+    /// manteniendo iluminada la sección a la que pertenece.
+    /// </summary>
+    public void MostrarSubpagina(Pagina seccion, object viewModel, string titulo)
+    {
+        PaginaActual = seccion;
+        PaginaActualVm = viewModel;
+        TituloPagina = titulo;
+    }
+
+    /// <summary>Vuelve a la página del sidebar (al guardar/cancelar un formulario).</summary>
+    public void VolverA(Pagina pagina) => Navegar(pagina);
 }

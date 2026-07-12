@@ -4,6 +4,18 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hor
 
 ## [Unreleased]
 
+### Added — Fase 2 (2026-07-11)
+- Módulo Clientes: lista con búsqueda, formulario nuevo/editar, eliminación suave; cedula
+  OPCIONAL y normalizada (000-0000000-0); edición restringida al permiso clientes_editar.
+- Módulo Productos: CRUD con código de barras opcional único, precio decimal, stock,
+  caducidad; filtros rápidos; auditoría con antes→después en precio/stock.
+- Módulo Almacén: totales por SQL (productos, unidades, valor del inventario, stock bajo).
+- Módulo Caducidad: semáforo mensual heredado del POS-400 (BLOCKERS #3) con pills de color
+  y contadores de críticos; orden por proximidad.
+- Navegación lista↔formulario con subpáginas (el sidebar mantiene la sección activa) y
+  recarga automática al entrar a cada página (IPaginaAsincrona).
+- 24 tests nuevos (30 en total): CalculadoraCaducidad al 100% de ramas, NormalizarCedula.
+
 ### Added — Fase 1 (2026-07-11)
 - Solución completa POS500 (8 proyectos + 2 de tests) clonada de la arquitectura PrestControl.
 - Esquema `pos500_db` (13 tablas, triggers de permisos) + seed de roles, probados en MySQL local.

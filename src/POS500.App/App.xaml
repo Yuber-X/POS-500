@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:conv="clr-namespace:POS500.Common.Converters;assembly=POS500.Common"
              xmlns:vm="clr-namespace:POS500.ViewModels;assembly=POS500.ViewModels"
+             xmlns:views="clr-namespace:POS500.Views;assembly=POS500.Views"
              ShutdownMode="OnExplicitShutdown">
   <!-- Sin StartupUri: el arranque lo controla App.xaml.cs (login → shell) -->
   <Application.Resources>
@@ -20,8 +21,25 @@
       <conv:IgualdadConverter x:Key="Igualdad" />
       <BooleanToVisibilityConverter x:Key="BoolAVisibilidad" />
 
-      <!-- Mapeo ViewModel → View del área principal del shell.
-           Fase 1: solo placeholders; cada fase agrega su DataTemplate. -->
+      <!-- Mapeo ViewModel → View del área principal del shell -->
+      <DataTemplate DataType="{x:Type vm:ClientesViewModel}">
+        <views:ClientesListView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vm:ClienteFormViewModel}">
+        <views:ClienteFormView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vm:ProductosViewModel}">
+        <views:ProductosListView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vm:ProductoFormViewModel}">
+        <views:ProductoFormView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vm:AlmacenViewModel}">
+        <views:AlmacenView />
+      </DataTemplate>
+      <DataTemplate DataType="{x:Type vm:CaducidadViewModel}">
+        <views:CaducidadView />
+      </DataTemplate>
       <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}">
         <Border Style="{DynamicResource Card}">
           <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">

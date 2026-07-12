@@ -13,3 +13,8 @@ Opciones: (a) menú de usuario en el shell (icono arriba a la derecha → "Cambi
 "POS-500" es provisional según la spec. El .sln, namespaces e instalador usan POS500;
 renombrar después es barato a nivel de UI (título, ticket) pero caro a nivel de namespaces.
 Confirmar antes de la Fase 7 (empaquetado).
+
+## #3 — Mapeo del semáforo de caducidad (6 colores → 4)
+El POS-400 usa 6 colores por meses restantes (≥9 verde ... ≤1 rojo). La spec pide 4.
+Se mapeó conservando la lógica mensual: Verde ≥7m · Amarillo 4–6m · Naranja 2–3m · Rojo ≤1m
+(incluye caducados). Corregible en `CalculadoraCaducidad` si el cliente quiere otros umbrales.
