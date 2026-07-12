@@ -4,8 +4,8 @@
 
 ## Fase 1 — Cimientos (EN CURSO)
 - [ ] Estructura de solución (POS500.sln + 8 proyectos, clonada de PrestControl)
-- [ ] Esquema `pos500_db` (`001_create_schema.sql`) adaptado de BDPOS-400.sql: DECIMAL(15,2), BCrypt VARCHAR(255), UTC, soft deletes, auditoría, `configuracion_negocio`
-- [ ] Seed de roles/permisos (`002_seed_data.sql`) — Admin/Supervisor/Cajero/Vendedor
+- [x] Esquema `pos500_db` (`001_create_schema.sql`) adaptado de BDPOS-400.sql: DECIMAL(15,2), BCrypt, UTC, soft deletes, auditoría, `configuracion_negocio` (incluye `mostrar_cliente_en_venta` y `factura_siguiente` para numeración atómica) — probado en MySQL local, triggers verificados
+- [x] Seed de roles/permisos (`002_seed_data.sql`) — Admin 15 / Supervisor 13 / Cajero 4 / Vendedor 3; sin usuarios seed (wizard de cuenta inicial con BCrypt)
 - [ ] Login con BCrypt + `SesionActual` con rol y permisos
 - [ ] `MainWindow` + sidebar filtrado por permisos (Configuración SOLO Admin)
 - [ ] Estilos WPF copiados de PrestControl (Controles.xaml, converters, pills)
