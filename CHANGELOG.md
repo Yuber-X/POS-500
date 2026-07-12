@@ -4,6 +4,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hor
 
 ## [Unreleased]
 
+### Added — Fase 5 (Analítica, 2026-07-12)
+- **Panel** (permiso `panel`): KPIs de ventas de hoy, ventas del mes con **variación vs. mes
+  anterior**, ticket promedio y alertas de inventario (por caducar + stock bajo, con los umbrales
+  de Configuración). Gráfico de barras de ventas diarias del mes (LiveCharts) y rankings de
+  top cajeros y top productos.
+- **Reportes por fecha** (permiso `reportes`): atajos Hoy / Ayer / Esta semana (empieza lunes) /
+  Este mes / Mes pasado / Personalizado; KPIs del período (total vendido, facturas, ticket
+  promedio, **ITBIS cobrado**), desglose por método de pago, tendencia diaria, top de productos
+  y ventas por cajero.
+- `AnaliticaRepository`: todo agrupado por **día de negocio** (UTC-4) y **excluyendo las
+  facturas anuladas**, que se informan aparte sin sumar. Los totales se calculan en SQL con
+  DECIMAL; los `double` solo existen dentro del gráfico (presentación).
+- 15 tests nuevos (79 en total): rangos de fecha (incluidos los bordes de semana y el cambio de
+  año), variación sin dividir entre cero, totales que excluyen anuladas, rankings ordenados y
+  permisos exigidos.
+
 ### Added — Fase 4 (Operaciones, 2026-07-12)
 - **Buscar Comprobante**: búsqueda por número de factura o cliente y rango de fechas evaluado
   por **día de negocio** (UTC-4: una venta de las 11pm pertenece a ese día). El alcance lo

@@ -191,6 +191,50 @@ public record CuadreResumen(
     }
 }
 
+// ---------------------------------------------------------------------
+// Analítica (Fase 5)
+// ---------------------------------------------------------------------
+
+/// <summary>Ventas de un día de negocio (para el gráfico de tendencia).</summary>
+public record VentaDiaria(DateOnly Fecha, decimal Monto, int Facturas);
+
+/// <summary>Ranking de cajeros/vendedores por ventas.</summary>
+public record VendedorRanking(string Nombre, int Facturas, decimal Total);
+
+/// <summary>Ranking de productos más vendidos.</summary>
+public record ProductoRanking(string Nombre, int Unidades, decimal Total);
+
+/// <summary>Totales por método de pago (reutilizado en Dashboard y Reportes).</summary>
+public record TotalesPorMetodo(decimal Efectivo, decimal Tarjeta, decimal Transferencia, decimal Mixto);
+
+/// <summary>Datos del Panel: KPIs del día/mes, tendencia y rankings.</summary>
+public record DashboardDatos(
+    decimal VentasHoy,
+    int FacturasHoy,
+    decimal VentasMes,
+    decimal VentasMesAnterior,
+    decimal TicketPromedioMes,
+    int ProductosPorCaducar,
+    int ProductosStockBajo,
+    IReadOnlyList<VentaDiaria> VentasPorDia,
+    IReadOnlyList<VendedorRanking> TopVendedores,
+    IReadOnlyList<ProductoRanking> TopProductos);
+
+/// <summary>Reporte de ventas de un rango de días de negocio.</summary>
+public record ReporteVentas(
+    DateOnly Desde,
+    DateOnly Hasta,
+    decimal TotalVendido,
+    int TotalFacturas,
+    decimal TotalItbis,
+    decimal TicketPromedio,
+    TotalesPorMetodo PorMetodo,
+    int FacturasAnuladas,
+    decimal MontoAnulado,
+    IReadOnlyList<VentaDiaria> VentasPorDia,
+    IReadOnlyList<ProductoRanking> TopProductos,
+    IReadOnlyList<VendedorRanking> PorCajero);
+
 /// <summary>Filtros del visor de Historial (auditoría).</summary>
 public record FiltroAuditoria(
     DateOnly? Desde,

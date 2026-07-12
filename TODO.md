@@ -43,8 +43,13 @@
 - [x] IDialogService.PedirTexto + PedirTextoWindow (motivo de anulación)
 - [ ] Prueba manual de Yuber: vender → buscar comprobante → reimprimir → anular → ver cuadre
 
-## Fase 5 — Analítica
-- [ ] Dashboard KPIs, Reportes por fecha, gráfico LiveCharts
+## Fase 5 — Analítica (COMPLETA salvo prueba manual)
+- [x] Panel: KPIs (ventas de hoy, ventas del mes con variación vs. mes anterior, ticket promedio, alertas de inventario), gráfico de barras de ventas diarias, top cajeros y top productos del mes
+- [x] Reportes por fecha: atajos (Hoy/Ayer/Esta semana/Este mes/Mes pasado/Personalizado), KPIs del período (total, facturas, ticket promedio, ITBIS cobrado), desglose por método de pago, tendencia diaria, top productos y ventas por cajero
+- [x] AnaliticaRepository: TODO por día de negocio (UTC-4) y excluyendo anuladas (que se informan aparte); totales calculados en SQL
+- [x] Umbrales de "por caducar" y "stock bajo" leídos de AjustesLocales (no hardcodeados)
+- [ ] Prueba manual de Yuber: ver panel con ventas del día y generar un reporte del mes
+- [ ] Exportar reporte a Excel → llega en Fase 6 con ExportacionService
 
 ## Fase 6 — Administración y Configuración
 - [ ] Admin de Usuarios (CRUD + rol + overrides)

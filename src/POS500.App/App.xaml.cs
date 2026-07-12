@@ -78,6 +78,8 @@ public partial class App : Application
         main.RegistrarPagina(Pagina.Productos, productos);
         main.RegistrarPagina(Pagina.Almacen, _servicios.GetRequiredService<AlmacenViewModel>());
         main.RegistrarPagina(Pagina.Caducidad, _servicios.GetRequiredService<CaducidadViewModel>());
+        main.RegistrarPagina(Pagina.Panel, _servicios.GetRequiredService<PanelViewModel>());
+        main.RegistrarPagina(Pagina.Reportes, _servicios.GetRequiredService<ReportesViewModel>());
         main.RegistrarPagina(Pagina.Cuadre, _servicios.GetRequiredService<CuadreViewModel>());
         main.RegistrarPagina(Pagina.Configuracion, _servicios.GetRequiredService<ConfiguracionViewModel>());
 
@@ -298,6 +300,7 @@ public partial class App : Application
         servicios.AddSingleton<FacturaRepository>();
         servicios.AddSingleton<ConfiguracionNegocioRepository>();
         servicios.AddSingleton<CuadreRepository>();
+        servicios.AddSingleton<AnaliticaRepository>();
 
         // Services
         servicios.AddSingleton<AuditoriaService>();
@@ -308,6 +311,7 @@ public partial class App : Application
         servicios.AddSingleton<VentaService>();
         servicios.AddSingleton<FacturaService>();
         servicios.AddSingleton<CuadreService>();
+        servicios.AddSingleton<AnaliticaService>();
         servicios.AddSingleton(POS500.Common.AjustesLocales.Cargar());
         servicios.AddSingleton<POS500.Common.IDialogService, DialogService>();
 
@@ -323,6 +327,8 @@ public partial class App : Application
         servicios.AddSingleton<VenderViewModel>();
         servicios.AddSingleton<ComprobantesViewModel>();
         servicios.AddSingleton<CuadreViewModel>();
+        servicios.AddSingleton<PanelViewModel>();
+        servicios.AddSingleton<ReportesViewModel>();
         servicios.AddSingleton<ConfiguracionViewModel>();
 
         // Views
