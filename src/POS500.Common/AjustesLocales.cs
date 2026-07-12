@@ -1,0 +1,74 @@
+using System.IO;
+using System.Text.Json;
+
+namespace POS500.Common;
+
+/// <summary>Tamaño de texto de la interfaz (patrón PrestControl).</summary>
+public enum TamanoTexto
+{
+    Pequeno,
+    Mediano,
+    Grande
+}
+
+/// <summary>
+/// Preferencias locales del equipo (NO van a la base de datos: son por PC).
+/// Se persisten como JSON junto al ejecutable. Los datos compartidos del
+/// negocio (ITBIS, RNC, numeración...) viven en la tabla configuracion_negocio.
+/// </summary>
+public class AjustesLocales
+{
+    public TamanoTexto TamanoTexto { get; set; } = TamanoTexto.Pequeno;
+
+    // Export automático a Excel (activable en Configuración)
+    public bool ExportAutomaticoActivo { get; set; }
+    public int ExportAutomaticoCadaDias { get; set; } = 30;
+    public string? ExportAutomaticoCarpeta { get; set; }
+    public DateTime? UltimaExportacionUtc { get; set; }
+
+    // Aviso al iniciar sesión (spec §8.2): caducidad + stock bajo
+    public bool AvisoCaducidadActivo { get; set; } = true;
+    public int AvisoCaducidadDias { get; set; } = 30;
+    public bool AvisoStockBajoActivo { get; set; } = true;
+    public int AvisoStockBajoUmbral { get; set; } = 10;
+    /// <summary>Ids de productos silenciados con "No volver a avisar".</summary>
+    public List<long> AvisoProductosSilenciados { get; set; } = [];
+
+    // Impresión y ticket (spec §8.3.G — preferencia por terminal)
+    public string? ImpresoraPredeterminada { get; set; }
+    public string TamanoPapel { get; set; } = "80mm";      // 80mm | Carta
+    public int CopiasTicket { get; set; } = 1;
+    public string? TicketEncabezado { get; set; }
+    public string? TicketPie { get; set; } = "Gracias por su compra";
+
+    // Gestión de sesión (spec §8.3.J)
+    public int MinutosInactividadLogout { get; set; } = 30;   // 0 = nunca
+    public bool RequierePasswordOperacionesSensibles { get; set; } = true;
+
+    private static readonly string Ruta = Path.Combine(AppContext.BaseDirectory, "ajustes.json");
+    private static readonly JsonSerializerOptions Opciones = new() { WriteIndented = true };
+
+    /// <summary>Factor de escala de la UI según el tamaño elegido.</summary>
+    public double FactorEscala => TamanoTexto switch
+    {
+        TamanoTexto.Mediano => 1.12,
+        TamanoTexto.Grande => 1.25,
+        _ => 1.0
+    };
+
+    public static AjustesLocales Cargar()
+    {
+        try
+        {
+            if (File.Exists(Ruta))
+                return JsonSerializer.Deserialize<AjustesLocales>(File.ReadAllText(Ruta)) ?? new AjustesLocales();
+        }
+        catch (Exception)
+        {
+            // Archivo corrupto → se regenera con defaults (no es dato crítico)
+        }
+        return new AjustesLocales();
+    }
+
+    public void Guardar() => File.WriteAllText(Ruta, JsonSerializer.Serialize(this, Opciones));
+}

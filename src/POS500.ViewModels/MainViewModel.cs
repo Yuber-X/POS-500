@@ -1,0 +1,143 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using POS500.Common;
+
+namespace POS500.ViewModels;
+
+/// <summary>Páginas del shell. El orden es el del sidebar (spec §7).</summary>
+public enum Pagina
+{
+    Panel,
+    Vender,
+    Clientes,
+    Productos,
+    Almacen,
+    Caducidad,
+    Comprobantes,
+    Cuadre,
+    Reportes,
+    Usuarios,
+    Configuracion
+}
+
+/// <summary>
+/// Shell principal: navegación + FILTRADO POR PERMISOS (obligatorio, spec §6).
+/// Cada ítem del sidebar solo es visible si SesionActual tiene su permiso;
+/// Navegar() revalida por si acaso (defensa en profundidad).
+/// En Fase 1 todas las páginas son placeholders; se reemplazan por fases.
+/// </summary>
+public partial class MainViewModel : ObservableObject
+{
+    /// <summary>Permiso requerido por página (códigos de la tabla permiso).</summary>
+    private static readonly Dictionary<Pagina, string> PermisoPorPagina = new()
+    {
+        [Pagina.Panel] = "panel",
+        [Pagina.Vender] = "vender",
+        [Pagina.Clientes] = "clientes",
+        [Pagina.Productos] = "productos",
+        [Pagina.Almacen] = "almacen",
+        [Pagina.Caducidad] = "caducidad",
+        [Pagina.Comprobantes] = "comprobantes",
+        [Pagina.Cuadre] = "cuadre",
+        [Pagina.Reportes] = "reportes",
+        [Pagina.Usuarios] = "usuarios",
+        [Pagina.Configuracion] = "configuracion"   // EXCLUSIVO Admin (regla 2026-07-11)
+    };
+
+    private static readonly Dictionary<Pagina, string> Titulos = new()
+    {
+        [Pagina.Panel] = "Panel",
+        [Pagina.Vender] = "Vender",
+        [Pagina.Clientes] = "Clientes",
+        [Pagina.Productos] = "Productos",
+        [Pagina.Almacen] = "Almacén",
+        [Pagina.Caducidad] = "Caducidad",
+        [Pagina.Comprobantes] = "Buscar comprobante",
+        [Pagina.Cuadre] = "Cuadre de caja",
+        [Pagina.Reportes] = "Reportes",
+        [Pagina.Usuarios] = "Usuarios",
+        [Pagina.Configuracion] = "Configuración"
+    };
+
+    private readonly IDialogService _dialogos;
+    private readonly Dictionary<Pagina, object> _paginas;
+
+    [ObservableProperty]
+    private Pagina _paginaActual;
+
+    [ObservableProperty]
+    private object? _paginaActualVm;
+
+    [ObservableProperty]
+    private string _tituloPagina = string.Empty;
+
+    public MainViewModel(IDialogService dialogos)
+    {
+        _dialogos = dialogos;
+        // Fase 1: placeholders. Cada fase sustituye el suyo por el VM real.
+        _paginas = Titulos.ToDictionary(
+            kv => kv.Key,
+            kv => (object)new PlaceholderViewModel(kv.Value));
+    }
+
+    // Visibilidad del sidebar según permisos (se leen tras el login)
+    public bool PuedeVerPanel => SesionActual.TienePermiso("panel");
+    public bool PuedeVerVender => SesionActual.TienePermiso("vender");
+    public bool PuedeVerClientes => SesionActual.TienePermiso("clientes");
+    public bool PuedeVerProductos => SesionActual.TienePermiso("productos");
+    public bool PuedeVerAlmacen => SesionActual.TienePermiso("almacen");
+    public bool PuedeVerCaducidad => SesionActual.TienePermiso("caducidad");
+    public bool PuedeVerComprobantes => SesionActual.TienePermiso("comprobantes");
+    public bool PuedeVerCuadre => SesionActual.TienePermiso("cuadre");
+    public bool PuedeVerReportes => SesionActual.TienePermiso("reportes");
+    public bool PuedeVerUsuarios => SesionActual.TienePermiso("usuarios");
+    public bool PuedeVerConfiguracion => SesionActual.TienePermiso("configuracion");
+
+    public string NombreUsuario => SesionActual.Nombre;
+    public string RolUsuario => SesionActual.Rol;
+    public string Iniciales
+    {
+        get
+        {
+            var partes = SesionActual.Nombre.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return partes.Length switch
+            {
+                0 => "?",
+                1 => partes[0][..1].ToUpperInvariant(),
+                _ => $"{partes[0][..1]}{partes[^1][..1]}".ToUpperInvariant()
+            };
+        }
+    }
+
+    /// <summary>Llamar tras el login: refresca permisos y abre la página inicial.</summary>
+    public void Inicializar()
+    {
+        OnPropertyChanged(string.Empty);   // reevalúa todos los PuedeVer* y datos de usuario
+        Navegar(PaginaInicial());
+    }
+
+    /// <summary>Primera página visible según el rol (el Cajero no ve Panel).</summary>
+    private static Pagina PaginaInicial() =>
+        SesionActual.TienePermiso("panel") ? Pagina.Panel : Pagina.Vender;
+
+    [RelayCommand]
+    private void Navegar(Pagina destino)
+    {
+        // Defensa en profundidad: el sidebar ya filtra, pero la navegación
+        // interna (p. ej. atajos futuros) también debe validar permisos
+        if (!SesionActual.TienePermiso(PermisoPorPagina[destino]))
+        {
+            _dialogos.MostrarError("Sin permiso",
+                "No tienes permisos para acceder a este módulo.");
+            return;
+        }
+
+        PaginaActual = destino;
+        PaginaActualVm = _paginas[destino];
+        TituloPagina = Titulos[destino];
+    }
+
+    /// <summary>Sustituye el placeholder por el ViewModel real (usado por fases futuras).</summary>
+    public void RegistrarPagina(Pagina pagina, object viewModel) =>
+        _paginas[pagina] = viewModel;
+}

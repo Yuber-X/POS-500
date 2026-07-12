@@ -2,15 +2,16 @@
 
 > Estado vivo del proyecto. Actualizar al cierre de cada bloque de trabajo.
 
-## Fase 1 — Cimientos (EN CURSO)
-- [ ] Estructura de solución (POS500.sln + 8 proyectos, clonada de PrestControl)
+## Fase 1 — Cimientos (COMPLETA salvo prueba manual)
+- [x] Estructura de solución (POS500.sln + 8 proyectos src + 2 tests, clonada de PrestControl)
 - [x] Esquema `pos500_db` (`001_create_schema.sql`) adaptado de BDPOS-400.sql: DECIMAL(15,2), BCrypt, UTC, soft deletes, auditoría, `configuracion_negocio` (incluye `mostrar_cliente_en_venta` y `factura_siguiente` para numeración atómica) — probado en MySQL local, triggers verificados
 - [x] Seed de roles/permisos (`002_seed_data.sql`) — Admin 15 / Supervisor 13 / Cajero 4 / Vendedor 3; sin usuarios seed (wizard de cuenta inicial con BCrypt)
-- [ ] Login con BCrypt + `SesionActual` con rol y permisos
-- [ ] `MainWindow` + sidebar filtrado por permisos (Configuración SOLO Admin)
-- [ ] Estilos WPF copiados de PrestControl (Controles.xaml, converters, pills)
-- [ ] AuditoriaService funcionando
-- [ ] VerificadorBaseDatos (patrón v1.0.1 de PrestControl) desde el día 1
+- [x] Login con BCrypt (wizard inicial crea al Admin) + `SesionActual` con rol y permisos + rate-limiting
+- [x] `MainWindow` + sidebar de 11 módulos filtrado por permisos (Visibility por PuedeVer*; Navegar revalida)
+- [x] Estilos WPF de PrestControl (Colores/Tipografia/Controles + 4 converters; pills de préstamos retirados — los de POS llegan en Fase 2)
+- [x] AuditoriaService funcionando (login/logout auditados)
+- [x] VerificadorBaseDatos desde el día 1 (ejecuta 001+002 embebidos, triggers como bloques separados)
+- [ ] Prueba manual de Yuber: wizard → login → sidebar según rol
 
 ## Fase 2 — Datos maestros
 - [ ] Clientes (CRUD), Productos (CRUD + caducidad), Almacén, Caducidad (semáforo)
