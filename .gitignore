@@ -5,3 +5,7 @@ obj/
 logs/
 publish/
 installer/Output/
+
+# Publicación e instalador (artefactos binarios)
+publish/
+installer/Output/

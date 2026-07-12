@@ -5,6 +5,7 @@
         Width="440" SizeToContent="Height"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
+        Icon="pack://application:,,,/POS500.Views;component/Assets/pos500.ico"
         Background="{DynamicResource Brush.FondoApp}">
 
   <Window.Resources>

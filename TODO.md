@@ -66,8 +66,13 @@
 - [x] Cierre de caja: vista previa SIEMPRE antes de imprimir + elegir tamaño (ticket 80mm u hoja carta)
 - [x] Cierre automático a la hora que elija el Admin (activable en Configuración)
 
-## Fase 7 — Empaquetado
-- [ ] Instalador Inno Setup, INSTALL.md, MANUAL.md
+## Fase 7 — Empaquetado (COMPLETA)
+- [x] Ícono de la app: una TIENDA (toldo a rayas, escaparate y puerta con arco), 7 tamaños 16–256px; en el exe, las ventanas y el instalador
+- [x] Instalador Inno Setup 6 self-contained (60MB, no requiere instalar .NET): verifica que MySQL exista y avisa con el enlace si falta; App.config protegido en actualizaciones
+- [x] La BD se crea SOLA en el primer arranque (esquema + roles + permisos) — no hay que ejecutar scripts a mano
+- [x] scripts/db: 001 esquema, 002 seed, 003 usuario dedicado, 004 reparar acentos (todos con SET NAMES utf8mb4)
+- [x] docs/INSTALL.md (técnico) y docs/MANUAL.md (usuario final, lenguaje sencillo)
+- [ ] Prueba de Yuber: instalar en una PC limpia siguiendo INSTALL.md
 
 ## Reglas nuevas de Yuber (2026-07-11) — ya integradas en CLAUDE.md
 - Cliente opcional en Vender + desactivable en Configuración (sección K, `configuracion_negocio`); `factura.cliente_id` NULLable

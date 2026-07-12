@@ -6,6 +6,7 @@
         Width="1280" Height="760"
         WindowState="Maximized"
         WindowStartupLocation="CenterScreen"
+        Icon="pack://application:,,,/POS500.Views;component/Assets/pos500.ico"
         Background="{DynamicResource Brush.FondoApp}">
 
   <!-- Raiz: recibe el LayoutTransform del tamaño de texto (Configuración) -->

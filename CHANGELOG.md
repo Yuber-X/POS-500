@@ -2,6 +2,23 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [1.0.0] — 2026-07-12 · Fase 7 (Empaquetado) — TODAS LAS FASES COMPLETAS
+
+### Added
+- **Ícono de la aplicación**: una **tienda** (toldo a rayas con festón, escaparate con cruceta y
+  puerta con arco) sobre cuadrado redondeado indigo. 7 tamaños (16–256px), legible incluso a 16px.
+  Se ve en el Explorador, la barra de tareas, todas las ventanas y el instalador.
+- **Instalador** `POS500_Setup_1.0.0.exe` (Inno Setup 6, español, 60 MB): app **self-contained**
+  (el cliente NO necesita instalar .NET). **Comprueba que MySQL esté instalado** y, si falta,
+  avisa con el enlace de descarga antes de continuar. El `App.config` no se pisa en actualizaciones.
+- **La base de datos se crea sola** en el primer arranque (esquema + roles + permisos), como en
+  PrestControl: no hay que ejecutar scripts a mano.
+- `scripts/db/003_crear_usuario_dedicado.sql`: usuario MySQL `pos500` con permisos mínimos, para
+  no correr como root en producción.
+- **`docs/INSTALL.md`**: guía técnica paso a paso (MySQL, instalación, primer arranque, usuario
+  dedicado, checklist, migración de PC, problemas comunes).
+- **`docs/MANUAL.md`**: manual del usuario final en lenguaje sencillo, con el respaldo destacado.
+
 ## [Unreleased]
 
 ### Fixed — Escala de texto y acentos (2026-07-12, reportado por Yuber)

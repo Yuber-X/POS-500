@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\POS500.Views\POS500.Views.csproj" />
@@ -21,6 +21,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <!-- Ícono del ejecutable: tienda (Explorer, barra de tareas, ventanas) -->
+    <ApplicationIcon>Assets\pos500.ico</ApplicationIcon>
   </PropertyGroup>
 
 </Project>
