@@ -2,6 +2,22 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [1.0.1] — 2026-07-12
+
+### Added
+- **Cambio rápido de usuario**: botón junto al de cerrar sesión en el pie del menú. Cierra la
+  sesión actual y pide credenciales de nuevo **sin cerrar la aplicación** (pensado para el relevo
+  de turno). Si el nuevo usuario no entra, la app se cierra: nunca queda una pantalla abierta con
+  la sesión de otro. El menú, los permisos y las pantallas se recalculan para quien entra.
+
+### Fixed
+- **Los botones de las filas (Editar, Eliminar, Anular, Quitar) no aparecían la primera vez** que
+  se entraba a Clientes, Productos, Comprobantes o Usuarios; salían recién al cambiar de pantalla
+  y volver. Causa: las columnas de acciones usaban ancho automático y, con la virtualización del
+  DataGrid, en la primera carga no hay filas realizadas — la columna se medía contra el encabezado
+  vacío (~20px) y los botones quedaban fuera. Ahora tienen ancho fijo y aparecen desde el primer
+  render. Reproducido y verificado con un DataGrid de prueba.
+
 ## [1.0.0] — 2026-07-12 · Fase 7 (Empaquetado) — TODAS LAS FASES COMPLETAS
 
 ### Added

@@ -13,6 +13,14 @@ rol: un cajero ve menos opciones que el administrador, y eso es normal.
 
 Si olvidaste tu contraseña, **el administrador** te la puede cambiar (Usuarios → Editar).
 
+### Cambio de turno (relevo rápido)
+
+Abajo a la izquierda, junto al botón de apagado, hay un botón de **Cambiar de usuario** 👤.
+Sirve para el relevo: cierra tu sesión y pide las credenciales del compañero **sin cerrar la
+aplicación**. Cada venta queda registrada a nombre de quien la hizo.
+
+> El botón de apagado ⏻ cierra la sesión **y** la aplicación.
+
 ---
 
 ## 2. Vender (la pantalla del día a día)

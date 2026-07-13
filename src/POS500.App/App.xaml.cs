@@ -17,7 +17,8 @@ namespace POS500.App;
 /// </summary>
 public partial class App : Application
 {
-    private ServiceProvider? _servicios;
+    // Se asigna en OnStartup, antes de cualquier uso
+    private ServiceProvider _servicios = null!;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -39,34 +40,88 @@ public partial class App : Application
 
         ConectarModulos();
 
+        MostrarLogin(primerArranque: true);
+    }
+
+    /// <summary>
+    /// Abre la ventana de login. Se usa al arrancar y también en el cambio
+    /// rápido de usuario: por eso LoginWindow es transient (una ventana WPF
+    /// cerrada no se puede volver a mostrar).
+    /// </summary>
+    private void MostrarLogin(bool primerArranque)
+    {
         var login = _servicios.GetRequiredService<LoginWindow>();
-        var loginVm = _servicios.GetRequiredService<LoginViewModel>();
+        var loginVm = (LoginViewModel)login.DataContext;
+        var entro = false;
 
         loginVm.LoginExitoso += (_, _) =>
         {
-            var shell = _servicios.GetRequiredService<MainWindow>();
-            var ajustes = _servicios.GetRequiredService<POS500.Common.AjustesLocales>();
-            var mainVm = _servicios.GetRequiredService<MainViewModel>();
-
-            // Tamaño de texto guardado + reacción a cambios desde Configuración
-            shell.AplicarEscala(ajustes.FactorEscala);
-            _servicios.GetRequiredService<ConfiguracionViewModel>().EscalaCambiada += shell.AplicarEscala;
-
-            mainVm.Inicializar();   // permisos del usuario → sidebar + página inicial
-
-            MainWindow = shell;
-            ShutdownMode = ShutdownMode.OnMainWindowClose;
-            shell.Show();
-            login.Close();
-
-            // Export automático a Excel (si está activo y toca) — en segundo plano
-            _ = _servicios.GetRequiredService<ExportacionService>().EjecutarAutomaticoSiTocaAsync(ajustes);
-
-            // Cierre automático de caja a la hora configurada
-            _servicios.GetRequiredService<CierreAutomatico>().Iniciar();
+            entro = true;
+            AbrirShell(login, primerArranque);
         };
 
+        // Si cierra el login sin entrar, no hay sesión: la app termina
+        login.Closed += (_, _) =>
+        {
+            if (!entro)
+                Shutdown();
+        };
+
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
         login.Show();
+    }
+
+    private void AbrirShell(Window login, bool primerArranque)
+    {
+        var shell = _servicios.GetRequiredService<MainWindow>();
+        var ajustes = _servicios.GetRequiredService<POS500.Common.AjustesLocales>();
+        var mainVm = _servicios.GetRequiredService<MainViewModel>();
+
+        // Tamaño de texto guardado + reacción a cambios desde Configuración
+        shell.AplicarEscala(ajustes.FactorEscala);
+
+        // Recalcula permisos, sidebar y página inicial del usuario que acaba de entrar
+        mainVm.Inicializar();
+
+        MainWindow = shell;
+        ShutdownMode = ShutdownMode.OnMainWindowClose;
+        shell.Show();
+        login.Close();
+
+        if (!primerArranque)
+            return;
+
+        // Solo la primera vez: suscripciones y tareas de arranque
+        _servicios.GetRequiredService<ConfiguracionViewModel>().EscalaCambiada += shell.AplicarEscala;
+        shell.CambiarUsuarioSolicitado += async () => await CambiarUsuarioAsync(shell);
+
+        // Export automático a Excel (si está activo y toca) — en segundo plano
+        _ = _servicios.GetRequiredService<ExportacionService>().EjecutarAutomaticoSiTocaAsync(ajustes);
+
+        // Cierre automático de caja a la hora configurada
+        _servicios.GetRequiredService<CierreAutomatico>().Iniciar();
+    }
+
+    /// <summary>
+    /// Cambio rápido de usuario (pedido Yuber 2026-07-12): cierra la sesión
+    /// actual y pide credenciales otra vez, sin cerrar la aplicación. Útil en el
+    /// relevo de turno. Si el nuevo usuario no entra, la app se cierra: nunca
+    /// queda una pantalla abierta con la sesión de otro.
+    /// </summary>
+    private async Task CambiarUsuarioAsync(MainWindow shell)
+    {
+        try
+        {
+            await _servicios.GetRequiredService<AuthService>().LogoutAsync();
+            shell.Hide();
+            MostrarLogin(primerArranque: false);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Error cambiando de usuario");
+            MessageBox.Show($"No se pudo cambiar de usuario.\n\n{ex.Message}", "POS-500",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     /// <summary>
@@ -75,7 +130,7 @@ public partial class App : Application
     /// </summary>
     private void ConectarModulos()
     {
-        var main = _servicios!.GetRequiredService<MainViewModel>();
+        var main = _servicios.GetRequiredService<MainViewModel>();
         var clientes = _servicios.GetRequiredService<ClientesViewModel>();
         var clienteForm = _servicios.GetRequiredService<ClienteFormViewModel>();
         var productos = _servicios.GetRequiredService<ProductosViewModel>();
@@ -151,7 +206,7 @@ public partial class App : Application
         var descripcion = (esReimpresion ? "Reimpresión " : "Ticket ") + factura.NumeroFactura;
         try
         {
-            var negocio = _servicios!.GetRequiredService<ConfiguracionNegocioService>().Actual;
+            var negocio = _servicios.GetRequiredService<ConfiguracionNegocioService>().Actual;
             var ajustes = _servicios.GetRequiredService<POS500.Common.AjustesLocales>();
             var visual = POS500.Printing.TicketVisualFactory.Crear(
                 factura, negocio, POS500.Common.SesionActual.Nombre,
@@ -201,7 +256,7 @@ public partial class App : Application
     {
         try
         {
-            var negocio = _servicios!.GetRequiredService<ConfiguracionNegocioService>().Actual;
+            var negocio = _servicios.GetRequiredService<ConfiguracionNegocioService>().Actual;
             var visual = POS500.Printing.CierreVisualFactory.Crear(
                 cierre, negocio, POS500.Common.SesionActual.Nombre, tamano);
 
@@ -244,7 +299,7 @@ public partial class App : Application
         const string titulo = "POS-500";
         try
         {
-            var verificador = _servicios!.GetRequiredService<VerificadorBaseDatos>();
+            var verificador = _servicios.GetRequiredService<VerificadorBaseDatos>();
             switch (await verificador.VerificarAsync())
             {
                 case EstadoBaseDatos.Lista:
@@ -299,7 +354,7 @@ public partial class App : Application
         // Cierre de sesión de respaldo si el usuario cerró la ventana sin logout
         try
         {
-            var auth = _servicios?.GetService<AuthService>();
+            var auth = _servicios.GetService<AuthService>();
             auth?.LogoutAsync().GetAwaiter().GetResult();
         }
         catch (Exception ex)
@@ -309,7 +364,7 @@ public partial class App : Application
 
         Log.Information("POS-500 finalizado");
         Log.CloseAndFlush();
-        _servicios?.Dispose();
+        _servicios.Dispose();
         base.OnExit(e);
     }
 
@@ -364,7 +419,7 @@ public partial class App : Application
         servicios.AddSingleton<POS500.Common.IDialogService, DialogService>();
 
         // ViewModels
-        servicios.AddSingleton<LoginViewModel>();
+        servicios.AddTransient<LoginViewModel>();   // nueva en cada login (cambio de usuario)
         servicios.AddSingleton<MainViewModel>();
         servicios.AddSingleton<ClientesViewModel>();
         servicios.AddSingleton<ClienteFormViewModel>();
@@ -381,7 +436,7 @@ public partial class App : Application
         servicios.AddSingleton<ConfiguracionViewModel>();
 
         // Views
-        servicios.AddSingleton<LoginWindow>();
+        servicios.AddTransient<LoginWindow>();      // una ventana cerrada no se reabre
         servicios.AddSingleton<MainWindow>();
 
         return servicios.BuildServiceProvider();

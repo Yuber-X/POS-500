@@ -37,7 +37,7 @@
           <DataGridTextColumn Header="Teléfono" Binding="{Binding TelefonoTexto}" Width="130" />
           <DataGridTextColumn Header="Dirección" Binding="{Binding DireccionTexto}" Width="220"
                               HeaderStyle="{StaticResource Tabla.Encabezado.Izquierda}" />
-          <DataGridTemplateColumn Width="Auto">
+          <DataGridTemplateColumn Width="210">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"

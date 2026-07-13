@@ -94,6 +94,17 @@ public partial class CuadreViewModel : ObservableObject, IPaginaAsincrona
     {
         OnPropertyChanged(nameof(PuedeElegirCajero));
 
+        // Tras un cambio de usuario, el alcance puede haber cambiado (un Admin
+        // ve a todos, un Cajero solo a sí mismo): se reconstruye la lista.
+        var alcanceCambio = PuedeElegirCajero
+            ? Cajeros.Count == 0 || Cajeros[0].Valor != IdGeneral
+            : Cajeros.Count != 1 || Cajeros[0].Valor != SesionActual.Id;
+        if (alcanceCambio)
+        {
+            Cajeros.Clear();
+            CajeroSeleccionado = null;
+        }
+
         if (Cajeros.Count == 0)
         {
             if (PuedeElegirCajero)

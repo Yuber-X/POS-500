@@ -79,7 +79,7 @@
                 <Style TargetType="TextBlock" BasedOn="{StaticResource Texto.Monto}" />
               </DataGridTextColumn.ElementStyle>
             </DataGridTextColumn>
-            <DataGridTemplateColumn Width="Auto">
+            <DataGridTemplateColumn Width="110">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
                   <Button Content="Quitar" Style="{DynamicResource Boton.Terciario}"
