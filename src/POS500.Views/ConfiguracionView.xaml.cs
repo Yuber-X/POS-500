@@ -1,3 +1,5 @@
+﻿using System.Windows.Navigation;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -67,5 +69,29 @@ public partial class ConfiguracionView : UserControl
         };
         if (dialogo.ShowDialog() == true)
             Vm.EstablecerCarpetaExport(dialogo.FolderName);
+    }
+
+    /// <summary>
+    /// La PasswordBox no se puede bindear (WPF no expone Password como
+    /// DependencyProperty, a propósito): la View se la pasa al ViewModel.
+    /// </summary>
+    private void CampoGmailPassword_PasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is ConfiguracionViewModel vm)
+            vm.EstablecerAppPassword(CampoGmailPassword.Password);
+    }
+
+    /// <summary>Abre el link de las contraseñas de aplicación en el navegador.</summary>
+    private void Hyperlink_RequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+            e.Handled = true;
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "No se pudo abrir {Uri}", e.Uri);
+        }
     }
 }

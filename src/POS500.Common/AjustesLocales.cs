@@ -1,5 +1,6 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace POS500.Common;
 
@@ -82,4 +83,33 @@ public class AjustesLocales
     }
 
     public void Guardar() => File.WriteAllText(Ruta, JsonSerializer.Serialize(this, Opciones));
+
+    // ---------- Aviso de caducidad por correo (Gmail) ----------
+    // Portado de la suite el 2026-07-31. En el punto de venta el correo NO va a
+    // los clientes: va al DUEÑO, avisandole de la mercancia que se esta por
+    // vencer. El cliente del mostrador no debe nada; lo que corre riesgo es el
+    // inventario.
+
+    public bool RecordatoriosActivos { get; set; }
+    /// <summary>Cuenta Gmail que ENVIA el aviso.</summary>
+    public string GmailRemitente { get; set; } = string.Empty;
+    /// <summary>
+    /// Contrasena de APLICACION de Gmail, cifrada con DPAPI (nunca texto
+    /// plano). Se lee y escribe con GmailAppPassword; este campo es el blob
+    /// que se persiste en el JSON.
+    /// </summary>
+    public string GmailAppPasswordCifrada { get; set; } = string.Empty;
+    /// <summary>Correo del dueno: el UNICO destinatario del aviso.</summary>
+    public string CorreoDueno { get; set; } = string.Empty;
+    /// <summary>Enviar el aviso automaticamente al abrir el programa.</summary>
+    public bool RecordatoriosAutomaticos { get; set; }
+    public DateTime? UltimoRecordatorioUtc { get; set; }
+
+    /// <summary>Contrasena de app de Gmail en texto plano (cifra/descifra con DPAPI).</summary>
+    [JsonIgnore]
+    public string GmailAppPassword
+    {
+        get => Secreto.Revelar(GmailAppPasswordCifrada);
+        set => GmailAppPasswordCifrada = Secreto.Proteger(value);
+    }
 }

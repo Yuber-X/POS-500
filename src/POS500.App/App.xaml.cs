@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using POS500.Data;
@@ -20,11 +20,44 @@ public partial class App : Application
     // Se asigna en OnStartup, antes de cualquier uso
     private ServiceProvider _servicios = null!;
 
+    /// <summary>
+    /// Red de seguridad: cualquier error que nadie haya atrapado se registra y
+    /// se le muestra al usuario, en vez de cerrar la aplicación de golpe.
+    ///
+    /// Existe porque pasó en la suite: un error al subir un archivo cerraba el
+    /// programa sin dejar rastro, y en la maquina del cliente eso es
+    /// indistinguible de "el programa se rompió". Perder una pantalla es
+    /// molesto; perder la aplicacion entera en medio de una venta, con el
+    /// cliente esperando en el mostrador, es otra cosa.
+    /// </summary>
+    private void ConfigurarRedDeSeguridad()
+    {
+        DispatcherUnhandledException += (_, e) =>
+        {
+            Log.Error(e.Exception, "Error no controlado en la interfaz");
+            MessageBox.Show(
+                "Ocurrió un error inesperado.\n\n" + e.Exception.Message +
+                "\n\nLa aplicación sigue abierta. Si se repite, avisá al soporte: " +
+                POS500.Common.Soporte.Telefono,
+                "POS-500", MessageBoxButton.OK, MessageBoxImage.Warning);
+            e.Handled = true;   // no se cierra la app
+        };
+
+        // Tareas en segundo plano cuyo error nadie observó: se registran, pero
+        // no se le avisa al usuario — no interrumpen nada que él esté haciendo.
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Log.Error(e.Exception, "Error no observado en una tarea en segundo plano");
+            e.SetObserved();
+        };
+    }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
         ConfigurarSerilog();
+        ConfigurarRedDeSeguridad();
         _servicios = ConfigurarServicios();
 
         Log.Information("POS-500 iniciando");
@@ -97,6 +130,11 @@ public partial class App : Application
 
         // Export automático a Excel (si está activo y toca) — en segundo plano
         _ = _servicios.GetRequiredService<ExportacionService>().EjecutarAutomaticoSiTocaAsync(ajustes);
+
+        // Aviso de caducidad al dueno (si esta activo y toca) — en segundo
+        // plano. Un fallo de correo NUNCA puede impedir vender: el servicio
+        // traga y registra.
+        _ = _servicios.GetRequiredService<RecordatorioCaducidadService>().EjecutarAutomaticoSiTocaAsync();
 
         // Cierre automático de caja a la hora configurada
         _servicios.GetRequiredService<CierreAutomatico>().Iniciar();
@@ -411,6 +449,8 @@ public partial class App : Application
         servicios.AddSingleton<CuadreService>();
         servicios.AddSingleton<AnaliticaService>();
         servicios.AddSingleton<ExportacionService>();
+        servicios.AddSingleton<EmailService>();
+        servicios.AddSingleton<RecordatorioCaducidadService>();
         servicios.AddSingleton(sp =>
             new RespaldoService(sp.GetRequiredService<ConexionFactory>().CadenaConexion));
         servicios.AddSingleton<CierreAutomatico>();

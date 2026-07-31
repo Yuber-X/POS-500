@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS500.Common;
@@ -34,18 +34,34 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
     private readonly ExportacionService _exportacion;
     private readonly AjustesLocales _ajustes;
     private readonly IDialogService _dialogos;
+    /// <summary>Aviso por correo de la mercancia proxima a caducar.</summary>
+    private readonly RecordatorioCaducidadService _avisos;
 
     /// <summary>El shell reescala la UI cuando cambia el tamaño de texto.</summary>
     public event Action<double>? EscalaCambiada;
 
     public ConfiguracionViewModel(ConfiguracionNegocioService config, RespaldoService respaldos,
-        ExportacionService exportacion, AjustesLocales ajustes, IDialogService dialogos)
+        ExportacionService exportacion, AjustesLocales ajustes, IDialogService dialogos,
+        RecordatorioCaducidadService avisos)
     {
         _config = config;
         _respaldos = respaldos;
         _exportacion = exportacion;
         _ajustes = ajustes;
         _dialogos = dialogos;
+        _avisos = avisos;
+
+        // Correo: se leen los ajustes guardados. La contrasena NO se puede
+        // rellenar en pantalla (la PasswordBox no lo permite por seguridad),
+        // asi que este flag le avisa al usuario que YA hay una guardada.
+        _recordatoriosActivos = ajustes.RecordatoriosActivos;
+        _recordatoriosAutomaticos = ajustes.RecordatoriosAutomaticos;
+        _gmailRemitente = ajustes.GmailRemitente;
+        _correoDueno = ajustes.CorreoDueno;
+        _hayAppPasswordGuardada = !string.IsNullOrWhiteSpace(ajustes.GmailAppPasswordCifrada);
+        _ultimoAvisoTexto = ajustes.UltimoRecordatorioUtc is { } f
+            ? $"Ultimo envio: {FechaNegocio.AUtcLocal(f):dd/MM/yyyy hh:mm tt}"
+            : "Todavia no se envio ningun aviso.";
 
         Redondeos =
         [
@@ -311,4 +327,82 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
     }
 
     public void EstablecerCarpetaExport(string carpeta) => ExportCarpeta = carpeta;
+
+    // ---------- Aviso de caducidad por correo (portado de la suite) ----------
+    // UN correo al DUEÑO con la mercancía caducada y la que está por caducar.
+    // A los clientes no se les escribe: en el punto de venta no queda nada por
+    // cobrar; lo que corre riesgo es el inventario.
+
+    [ObservableProperty] private bool _recordatoriosActivos;
+    [ObservableProperty] private bool _recordatoriosAutomaticos;
+    [ObservableProperty] private string _gmailRemitente = string.Empty;
+    [ObservableProperty] private string _correoDueno = string.Empty;
+    [ObservableProperty] private bool _hayAppPasswordGuardada;
+    [ObservableProperty] private string _mensajeCorreo = string.Empty;
+    [ObservableProperty] private bool _ocupadoCorreo;
+    [ObservableProperty] private string _ultimoAvisoTexto = string.Empty;
+
+    /// <summary>
+    /// La contraseña recién escrita. La PasswordBox no se puede bindear por
+    /// seguridad, así que la View la deposita acá.
+    /// </summary>
+    public string GmailAppPassword { get; set; } = string.Empty;
+
+    partial void OnRecordatoriosActivosChanged(bool value) => GuardarAjustesCorreo();
+    partial void OnRecordatoriosAutomaticosChanged(bool value) => GuardarAjustesCorreo();
+    partial void OnGmailRemitenteChanged(string value) => GuardarAjustesCorreo();
+    partial void OnCorreoDuenoChanged(string value) => GuardarAjustesCorreo();
+
+    private void GuardarAjustesCorreo()
+    {
+        _ajustes.RecordatoriosActivos = RecordatoriosActivos;
+        _ajustes.RecordatoriosAutomaticos = RecordatoriosAutomaticos;
+        _ajustes.GmailRemitente = GmailRemitente?.Trim() ?? string.Empty;
+        _ajustes.CorreoDueno = CorreoDueno?.Trim() ?? string.Empty;
+        _ajustes.Guardar();
+    }
+
+    /// <summary>
+    /// Guarda la contraseña recién escrita. Se le quitan los ESPACIOS: Google la
+    /// muestra como "abcd efgh ijkl mnop" y, pegada con espacios, la
+    /// autenticación falla — es la causa número uno de "no me manda el correo".
+    /// </summary>
+    public void EstablecerAppPassword(string password)
+    {
+        if (string.IsNullOrWhiteSpace(password))
+            return;
+        _ajustes.GmailAppPassword = password.Replace(" ", string.Empty);
+        _ajustes.Guardar();
+        HayAppPasswordGuardada = true;
+    }
+
+    /// <summary>Manda el aviso AHORA, para probar que la cuenta quedó bien.</summary>
+    [RelayCommand]
+    private async Task EnviarAvisoAsync()
+    {
+        MensajeCorreo = string.Empty;
+        try
+        {
+            OcupadoCorreo = true;
+            var r = await _avisos.EnviarAsync();
+            ActualizarUltimoAviso();
+            MensajeCorreo = r.Total == 0
+                ? r.Detalle
+                : $"{r.Caducados} caducado(s) y {r.PorCaducar} por caducar. {r.Detalle}";
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Fallo el envio manual del aviso de caducidad");
+            MensajeCorreo = ex.Message;
+        }
+        finally
+        {
+            OcupadoCorreo = false;
+        }
+    }
+
+    private void ActualizarUltimoAviso() =>
+        UltimoAvisoTexto = _ajustes.UltimoRecordatorioUtc is { } fecha
+            ? $"Último envío: {FechaNegocio.AUtcLocal(fecha):dd/MM/yyyy hh:mm tt}"
+            : "Todavía no se envió ningún aviso.";
 }
