@@ -17,22 +17,50 @@
 
 ## 2. Instalar MySQL Server
 
-1. Descargar **MySQL Community Server 8.x**: https://dev.mysql.com/downloads/installer/
-2. En el instalador elegir **Server only**.
-3. Configuración:
-   - Config Type: **Development Computer** (consume menos RAM)
-   - Puerto: **3306** (por defecto)
-   - Authentication: **Use Strong Password Encryption**
-   - Root password: elegir una y **guardarla en un lugar seguro**
-   - Windows Service: dejar **MySQL80**, arranque automático ✔
-4. Verificar que el servicio corre: `services.msc` → MySQL80 → *En ejecución*.
+**Desde la versión 1.1.0 el instalador de POS-500 lo trae adentro**, junto con
+AnyDesk y Google Drive. Al correrlo aparece la página *"Programas necesarios"*
+con una casilla por programa: se desmarca lo que la PC ya tenga.
 
-> El instalador de POS-500 avisa si no encuentra MySQL, pero no lo instala por ti.
+MySQL se abre con **su ventana visible, a propósito**. No es un error: en la
+pantalla *Accounts and Roles* hay que elegir la **contraseña de root**, y esa se
+decide con el cliente delante, no se deja al azar.
+
+Configuración recomendada dentro del asistente de MySQL:
+
+- Setup Type: **Server only**
+- Config Type: **Development Computer** (consume menos RAM)
+- Puerto: **3306** (por defecto)
+- Authentication: **Use Strong Password Encryption**
+- Root password: elegirla y **anotarla en un lugar seguro**
+- Windows Service: dejar **MySQL80**, arranque automático ✔
+
+Al terminar, verificar que el servicio corre: `services.msc` → MySQL80 →
+*En ejecución*.
+
+> **Sin internet también funciona.** El instalador lleva el paquete completo de
+> MySQL (593 MB), no el descargador de 2 MB. Ese descargador se usó hasta la
+> 1.1.0 y en un local con mala conexión se saltó la pantalla de la contraseña de
+> root: nadie supo cuál había quedado puesta.
+
+Si hace falta instalar MySQL aparte (por ejemplo con el instalador chico de
+~60 MB, el que va sin prerequisitos), se baja de
+https://dev.mysql.com/downloads/installer/ con la misma configuración de arriba.
 
 ## 3. Instalar POS-500
 
 1. Ejecutar **`POS500_Setup_x.x.x.exe`** y seguir el asistente.
 2. Se instala en `C:\Program Files\POS-500` con acceso directo en el escritorio.
+
+### Si es una actualización sobre una versión anterior
+
+Se instala encima, sin desinstalar nada. **No se toca la base de datos ni la
+configuración**: `POS500.App.dll.config` no se pisa en las actualizaciones.
+
+Al abrir, POS-500 revisa si a la base le falta algo del esquema nuevo y se lo
+agrega solo, sin preguntar. Toma un instante y no altera nada de lo cargado. Si
+no pudiera hacerlo —por ejemplo si el usuario de MySQL configurado no tiene
+permiso para modificar tablas— lo dice con el motivo y no abre: los datos están
+intactos y se resuelve corriendo el script que indica el mensaje como root.
 
 ## 4. La base de datos se crea SOLA
 
@@ -94,6 +122,15 @@ Por seguridad, la app no debería correr como root:
 2. En la PC nueva: seguir esta guía (pasos 2–5).
 3. Configuración → **Restaurar desde archivo…** → elegir el `.sql` del USB.
 4. Listo: ventas, numeración de facturas, productos, clientes, usuarios e historial quedan idénticos.
+
+> **Revisá un nombre con tilde** después de restaurar (un cliente "Peña", un
+> producto "Jabón"). Hasta la versión 1.1.0 la restauración rompía los acentos
+> en silencio y "José Ángel" quedaba como "Jos". Está corregido en la 1.2.0,
+> pero si vas a migrar desde una PC vieja conviene mirarlo igual.
+>
+> **Si venís de un respaldo hecho con 1.1.0 o anterior**, el archivo está bien:
+> el problema estaba al restaurar, no al respaldar. Restauralo con 1.2.0 y los
+> acentos entran completos.
 
 ## 8. Problemas comunes
 

@@ -73,6 +73,15 @@ public partial class VenderViewModel : ObservableObject, IPaginaAsincrona
     [ObservableProperty] private string _efectivoTexto = string.Empty;
     [ObservableProperty] private bool _mostrarCliente = true;
     [ObservableProperty] private bool _mostrarItbis = true;
+
+    // ---------- Comisión del vendedor ----------
+    // Se muestra junto al subtotal para que el cajero sepa cuánto lleva ganado
+    // en esta venta. Al ticket solo llega si el dueño lo pidió expresamente en
+    // Configuración: es un asunto entre el negocio y su empleado.
+    [ObservableProperty] private bool _mostrarComision;
+    [ObservableProperty] private string _comisionEtiqueta = string.Empty;
+    [ObservableProperty] private decimal _comision;
+
     [ObservableProperty] private decimal _subtotal;
     [ObservableProperty] private decimal _itbis;
     [ObservableProperty] private decimal _total;
@@ -98,6 +107,10 @@ public partial class VenderViewModel : ObservableObject, IPaginaAsincrona
             MostrarCliente = _config.Actual.MostrarClienteEnVenta;
             MostrarItbis = _config.Actual.ItbisActivo;
             ItbisEtiqueta = $"ITBIS ({_config.Actual.ItbisTasa:0.##}%)";
+            // Comisión del vendedor: se muestra junto al subtotal, para que el
+            // cajero sepa cuánto lleva ganado en esta venta.
+            MostrarComision = _config.Actual.ComisionActiva;
+            ComisionEtiqueta = $"Tu comisión ({_config.Actual.ComisionPorcentaje:0.##}%)";
             Recalcular();   // por si cambió la tasa/activación desde Configuración
             _catalogo = await _productos.ObtenerTodosAsync();
 
@@ -209,6 +222,9 @@ public partial class VenderViewModel : ObservableObject, IPaginaAsincrona
         var totales = VentaService.CalcularTotales(
             LineasActuales(), _config.Actual.ItbisTasaEfectiva, _config.Actual.Redondeo);
         Subtotal = totales.Subtotal;
+        // La comisión se calcula sobre el SUBTOTAL, no sobre el total: el ITBIS
+        // no es del negocio ni del vendedor, se le entrega a la DGII.
+        Comision = _config.Actual.ComisionSobre(totales.Subtotal);
         Itbis = totales.Itbis;
         Total = totales.Total;
         ActualizarCambio();

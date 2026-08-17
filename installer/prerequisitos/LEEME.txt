@@ -1,17 +1,19 @@
-PREREQUISITOS DEL INSTALADOR DE FACONTROL
-=========================================
+PREREQUISITOS DEL INSTALADOR DE POS-500
+=======================================
 
-Pedido del cliente (2026-07-29): que el instalador ofrezca instalar AnyDesk,
-MySQL y Google Drive antes de POS-500.
+El instalador ofrece instalar AnyDesk, MySQL y Google Drive antes de POS-500.
 
 QUÉ HAY QUE DEJAR EN ESTA CARPETA
 ---------------------------------
 
 Los archivos tienen que llamarse EXACTAMENTE así (el .iss los busca por nombre):
 
-  mysql-installer-web-community-8.0.46.0.msi   MySQL Server 8.0 (instalador WEB)
-  AnyDesk.exe                     AnyDesk para Windows
-  GoogleDriveSetup.exe            Google Drive para escritorio
+  mysql-installer-community-8.0.46.0.msi   MySQL Server 8.0 (bundle COMPLETO, 593 MB)
+  AnyDesk.exe                              AnyDesk para Windows
+  GoogleDriveSetup.exe                     Google Drive para escritorio
+
+OJO: es el instalador COMPLETO ("mysql-installer-community"), no el WEB
+("mysql-installer-WEB-community", 2 MB). Ver la nota al final.
 
 De dónde bajarlos:
 
@@ -46,17 +48,25 @@ que compilar también la app para x86 — no es solo cambiar el MySQL.
 PESO DEL INSTALADOR
 -------------------
 
-POS-500 solo pesa ~60 MB. Con MySQL adentro pasa de 500 MB. Si eso complica
-pasarlo por WhatsApp o por USB, la alternativa es dejar esta carpeta vacía y
-llevar los tres instaladores aparte, en la misma memoria.
+POS-500 solo pesa ~60 MB. Con los tres prerequisitos adentro ronda los 870 MB,
+casi todo MySQL y Google Drive. No entra en WhatsApp: va por USB o por Drive.
+
+Si hace falta uno chico para mandar rapido, se vacia esta carpeta y se compila
+igual: sale el de ~60 MB con la app sola, y los prerequisitos se llevan aparte.
 
 Esta carpeta está en .gitignore: los instaladores de terceros NO van al repositorio.
 
-OJO CON EL INSTALADOR **WEB** DE MYSQL
+POR QUE EL BUNDLE COMPLETO Y NO EL WEB
 --------------------------------------
 
-El que esta puesto (mysql-installer-web-community) pesa 2 MB porque descarga
-los componentes al ejecutarse: la PC del cliente necesita **internet durante la
-instalacion**. Si vas a instalar en un local sin conexion confiable, baja el
-instalador COMPLETO (el de ~450 MB, "mysql-installer-community-8.0.xx.msi"),
-dejalo en esta carpeta y cambiale el nombre en POS-500.iss (#define ExeMySql).
+El instalador WEB de MySQL pesa 2 MB porque descarga los componentes al
+ejecutarse. Se uso hasta la version 1.1.0 y trajo dos problemas:
+
+ 1. La PC del cliente necesita internet DURANTE la instalacion, y en muchos
+    locales la conexion no da.
+ 2. En una instalacion real de FAControl (01-08-2026) la descarga se salteo la
+    pantalla "Accounts and Roles", que es donde se elige la contraseña de root.
+    Nadie supo que contraseña quedo puesta y hubo que rescatarla despues.
+
+El bundle completo corre el asistente entero y sin internet. Cuesta 590 MB mas
+de instalador; vale la pena.

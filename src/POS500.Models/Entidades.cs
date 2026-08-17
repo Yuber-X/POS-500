@@ -97,6 +97,44 @@ public class ConfiguracionNegocio
     public decimal ItbisTasa { get; set; } = 18.00m;
     /// <summary>Tasa que realmente se aplica al vender (0 si el ITBIS está apagado).</summary>
     public decimal ItbisTasaEfectiva => ItbisActivo ? ItbisTasa : 0m;
+
+    // ---------- Comisión del vendedor ----------
+    // Del NEGOCIO, no de la terminal: si el dueño fija 5%, ese 5% rige en las
+    // tres cajas. Mismo criterio que el ITBIS. Aparece en Vender (junto al
+    // subtotal) y en el cuadre del día.
+    public bool ComisionActiva { get; set; }
+    public decimal ComisionPorcentaje { get; set; }
+
+    /// <summary>
+    /// Si la comisión se imprime en la factura del cliente.
+    ///
+    /// Al principio nunca salía —es un asunto entre el negocio y su empleado—;
+    /// el dueño pidió poder mostrarla, así que dejó de ser regla y pasó a ser
+    /// opción. Se guarda aparte de <see cref="ComisionActiva"/> a propósito:
+    /// calcular la comisión y enseñársela al cliente son dos decisiones
+    /// distintas, y quien quiera lo primero sin lo segundo no debería tener
+    /// que elegir.
+    /// </summary>
+    public bool ComisionEnFactura { get; set; }
+
+    /// <summary>
+    /// Si el ticket debe imprimir la línea de comisión. Sin comisión activa no
+    /// hay nada que mostrar, por más marcada que esté la casilla.
+    /// </summary>
+    public bool MuestraComisionEnFactura => ComisionActiva && ComisionEnFactura;
+
+    /// <summary>Porcentaje que realmente se aplica (0 si la comisión está apagada).</summary>
+    public decimal ComisionEfectiva => ComisionActiva ? ComisionPorcentaje : 0m;
+
+    /// <summary>
+    /// Comisión sobre un monto vendido. Se redondea al final, nunca por línea:
+    /// acumular redondeos daría un número que no cuadra con el total.
+    /// </summary>
+    public decimal ComisionSobre(decimal monto) =>
+        ComisionEfectiva <= 0m
+            ? 0m
+            : Math.Round(monto * ComisionEfectiva / 100m, 2, MidpointRounding.AwayFromZero);
+
     public ModoRedondeo Redondeo { get; set; } = ModoRedondeo.Centavo;
     public string MonedaSimbolo { get; set; } = "RD$";
     public string FormatoMiles { get; set; } = "coma";

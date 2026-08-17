@@ -102,6 +102,16 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
     [ObservableProperty] private string _itbisTasaTexto = "18";
     [ObservableProperty] private Opcion<ModoRedondeo> _redondeoSeleccionado;
 
+    // --- Comisión del vendedor (BD) ---
+    [ObservableProperty] private bool _comisionActiva;
+    [ObservableProperty] private string _comisionTexto = "0";
+
+    /// <summary>
+    /// Aparte de <see cref="ComisionActiva"/> a propósito: se puede calcular la
+    /// comisión para el cuadre sin enseñársela al cliente en el ticket.
+    /// </summary>
+    [ObservableProperty] private bool _comisionEnFactura;
+
     // --- Ventas (BD) ---
     [ObservableProperty] private bool _mostrarClienteEnVenta = true;
 
@@ -134,6 +144,9 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
         ItbisActivo = cfg.ItbisActivo;
         ItbisTasaTexto = cfg.ItbisTasa.ToString("0.##", CulturaDo);
         RedondeoSeleccionado = Redondeos.First(r => r.Valor == cfg.Redondeo);
+        ComisionActiva = cfg.ComisionActiva;
+        ComisionTexto = cfg.ComisionPorcentaje.ToString("0.##", CulturaDo);
+        ComisionEnFactura = cfg.ComisionEnFactura;
         MostrarClienteEnVenta = cfg.MostrarClienteEnVenta;
 
         TamanoTextoSeleccionado = Tamanos.First(t => t.Valor == _ajustes.TamanoTexto);
@@ -169,6 +182,12 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
             MensajeError = "La tasa de ITBIS no es un número válido (ej: 18).";
             return;
         }
+        if (!decimal.TryParse(ComisionTexto, NumberStyles.Number, CulturaDo, out var comision) ||
+            comision is < 0m or > 100m)
+        {
+            MensajeError = "La comisión del vendedor debe ser un número entre 0 y 100 (ej: 5).";
+            return;
+        }
         if (!int.TryParse(CopiasTicketTexto, NumberStyles.Integer, CulturaDo, out var copias) ||
             copias is < 1 or > 3)
         {
@@ -197,6 +216,9 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
             LogoRuta = actual.LogoRuta,
             ItbisActivo = ItbisActivo,
             ItbisTasa = tasa,
+            ComisionActiva = ComisionActiva,
+            ComisionPorcentaje = comision,
+            ComisionEnFactura = ComisionEnFactura,
             Redondeo = RedondeoSeleccionado.Valor,
             MonedaSimbolo = actual.MonedaSimbolo,
             FormatoMiles = actual.FormatoMiles,

@@ -341,6 +341,20 @@ public partial class App : Application
             switch (await verificador.VerificarAsync())
             {
                 case EstadoBaseDatos.Lista:
+                    // La base está, pero puede ser de una versión anterior de
+                    // POS-500: se le agregan las columnas que le falten antes
+                    // de que nadie las consulte.
+                    if (await verificador.ActualizarEsquemaAsync() is { } motivo)
+                    {
+                        Log.Error("No se pudo poner al día la base de datos: {Motivo}", motivo);
+                        MessageBox.Show(
+                            "La base de datos quedó de una versión anterior de POS-500 y no se " +
+                            "pudo actualizar:\n\n" + motivo + "\n\n" +
+                            "Tus datos están intactos. Ejecuta scripts\\db\\005_comision_vendedor.sql " +
+                            "como root y vuelve a abrir POS-500.",
+                            titulo, MessageBoxButton.OK, MessageBoxImage.Error);
+                        return false;
+                    }
                     return true;
 
                 case EstadoBaseDatos.FaltaBaseDatos:

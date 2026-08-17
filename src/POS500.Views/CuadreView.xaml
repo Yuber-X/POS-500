@@ -1,6 +1,13 @@
 <UserControl x:Class="POS500.Views.CuadreView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:POS500.Common.Converters;assembly=POS500.Common">
+
+  <UserControl.Resources>
+    <!-- Las columnas del DataGrid no heredan el DataContext: sin este puente,
+         la columna de comisión no puede consultar MostrarComision. -->
+    <conv:BindingProxy x:Key="Contexto" Datos="{Binding}" />
+  </UserControl.Resources>
 
   <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
     <StackPanel MaxWidth="1000" HorizontalAlignment="Left">
@@ -52,6 +59,20 @@
             </Viewbox>
           </StackPanel>
         </Border>
+        <!-- Comision del dia: solo si esta activada en Configuracion.
+             UniformGrid no le reserva celda a un hijo Collapsed, asi que con la
+             comision apagada las tarjetas se reparten el ancho como antes. -->
+        <Border Style="{DynamicResource Card.Metrica}" Margin="0,0,12,0"
+                Visibility="{Binding MostrarComision, Converter={StaticResource BoolAVisibilidad}}">
+          <StackPanel>
+            <TextBlock Text="COMISIÓN DEL DÍA" Style="{DynamicResource Texto.MicroLabel}" />
+            <Viewbox Style="{DynamicResource Metrica.Valor}">
+              <TextBlock Text="{Binding ComisionTotal, Converter={StaticResource Money}}"
+                         Style="{DynamicResource Texto.Display}"
+                         Foreground="{DynamicResource Brush.DeltaPositivo}" />
+            </Viewbox>
+          </StackPanel>
+        </Border>
         <Border Style="{DynamicResource Card.Metrica}" Margin="0,0,12,0">
           <StackPanel>
             <TextBlock Text="EFECTIVO EN CAJA" Style="{DynamicResource Texto.MicroLabel}" />
@@ -96,6 +117,19 @@
                                 Binding="{Binding Total, Converter={StaticResource Money}}" Width="140">
               <DataGridTextColumn.ElementStyle>
                 <Style TargetType="TextBlock" BasedOn="{StaticResource Texto.Monto}" />
+              </DataGridTextColumn.ElementStyle>
+            </DataGridTextColumn>
+            <!-- Cuanto gano CADA cajero: el total del dia no alcanza para saber
+                 a quien se le paga que. -->
+            <DataGridTextColumn Header="Comisión"
+                                Binding="{Binding Comision, Converter={StaticResource Money}}" Width="130"
+                                Visibility="{Binding Datos.MostrarComision,
+                                             Source={StaticResource Contexto},
+                                             Converter={StaticResource BoolAVisibilidad}}">
+              <DataGridTextColumn.ElementStyle>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource Texto.Monto}">
+                  <Setter Property="Foreground" Value="{DynamicResource Brush.DeltaPositivo}" />
+                </Style>
               </DataGridTextColumn.ElementStyle>
             </DataGridTextColumn>
             <DataGridTextColumn Header="Tiempo" Binding="{Binding TiempoActivo}" Width="110" />

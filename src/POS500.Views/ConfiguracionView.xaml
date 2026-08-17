@@ -82,6 +82,29 @@
                         SelectedItem="{Binding RedondeoSeleccionado}" />
             </StackPanel>
           </Grid>
+
+          <!-- ===== Comisión del vendedor ===== -->
+          <Border Height="1" Background="{DynamicResource Brush.BordeSutil}" Margin="0,20,0,16" />
+          <TextBlock Text="Comisión del vendedor" Style="{DynamicResource Texto.Titulo3}" />
+          <TextBlock Text="Porcentaje que gana el vendedor sobre lo que vende, calculado sobre el subtotal (sin ITBIS). Se muestra en Vender junto al subtotal y en el cuadre del día, cajero por cajero."
+                     Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,16" />
+
+          <CheckBox Content="Calcular comisión del vendedor" IsChecked="{Binding ComisionActiva}"
+                    FontSize="13" Foreground="{DynamicResource Brush.TextoPrincipal}" />
+
+          <StackPanel Margin="0,14,0,0" IsEnabled="{Binding ComisionActiva}">
+            <TextBlock Text="Porcentaje (%)" Style="{DynamicResource Input.Label}" />
+            <TextBox Width="140" HorizontalAlignment="Left" Style="{DynamicResource Input.Texto}"
+                     Text="{Binding ComisionTexto, UpdateSourceTrigger=PropertyChanged}" />
+
+            <!-- Mostrarla al cliente es una decisión aparte de calcularla -->
+            <CheckBox Content="Mostrar la comisión en la factura del cliente" Margin="0,16,0,0"
+                      IsChecked="{Binding ComisionEnFactura}"
+                      FontSize="13" Foreground="{DynamicResource Brush.TextoPrincipal}" />
+            <TextBlock Text="Se imprime debajo del total, como desglose: no es un cargo extra, el cliente paga lo mismo. Apagada, la comisión se sigue calculando para el cuadre pero no sale en el ticket."
+                       Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap"
+                       Margin="26,4,0,0" MaxWidth="460" HorizontalAlignment="Left" />
+          </StackPanel>
         </StackPanel>
       </Border>
 

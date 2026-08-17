@@ -12,7 +12,7 @@
 ; =============================================================
 
 #define AppNombre "POS-500"
-#define AppVersion "1.1.0"
+#define AppVersion "1.2.0"
 #define AppEditor "Yuber Santana"
 #define AppExe "POS500.App.exe"
 #define AppTelefono "849-438-0242"
@@ -20,9 +20,12 @@
 ; --- Prerequisitos: nombre esperado de cada instalador ---
 #define DirPrereq "prerequisitos"
 #define ExeAnyDesk "AnyDesk.exe"
-; Es el instalador WEB de MySQL: pesa 2 MB y descarga lo demas al correr, asi
-; que la PC del cliente necesita internet durante ESE paso.
-#define ExeMySql "mysql-installer-web-community-8.0.46.0.msi"
+; Bundle COMPLETO de MySQL (593 MB): trae MySQL Server 8.0 y Workbench adentro.
+; Reemplaza al instalador WEB de 2 MB, que descargaba todo al correr. En una
+; instalacion real de FAControl (01-08-2026) esa descarga se salteo la pantalla
+; "Accounts and Roles" —donde se elige la password de root— y nadie supo que
+; contraseña quedo puesta. Con el bundle el asistente corre entero y sin internet.
+#define ExeMySql "mysql-installer-community-8.0.46.0.msi"
 #define ExeDrive "GoogleDriveSetup.exe"
 
 ; FileExists se evalua al COMPILAR: por eso el .iss sirve con y sin los archivos
@@ -150,7 +153,8 @@ Type: filesandordirs; Name: "{app}\logs"
 
 function ServicioMySqlInstalado(): Boolean;
 var
-  Salida: AnsiString;
+  { Solo interesa el codigo de salida de 'sc query'; la salida se redirige a un
+    temporal para que no aparezca en pantalla, y no se lee. }
   Temporal: String;
   Codigo: Integer;
 begin

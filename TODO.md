@@ -2,6 +2,76 @@
 
 > Estado vivo del proyecto. Actualizar al cierre de cada bloque de trabajo.
 
+## Segunda tanda traída de FAControl (2026-08-16 — HECHO, falta prueba manual)
+
+El punto de venta vivió un tiempo integrado a FAControl y allá se le siguieron
+haciendo cosas. La v1.1.0 trajo la primera tanda (31-jul); esto es lo que se
+mejoró después.
+
+### Comisión del vendedor
+- [x] `ConfiguracionNegocio`: `ComisionActiva`, `ComisionPorcentaje`,
+      `ComisionEnFactura` + `ComisionSobre()`. Es del NEGOCIO, no de la
+      terminal: mismo criterio que el ITBIS
+- [x] Configuración → Cálculos e impuestos: casilla, porcentaje y la casilla
+      aparte para mostrarla en la factura
+- [x] Vender: junto al subtotal, en verde
+- [x] Cuadre: tarjeta del día **y columna por cajero** — el total del día no
+      sirve para saber a quién se le paga cuánto (en FAControl la columna quedó
+      declarada pero nunca se llenó)
+- [x] Ticket: solo si el dueño lo pidió, debajo del total, como desglose
+- [x] **Exportación a Excel**, hoja de cuadres. Estaba en el pedido original
+      ("en el cuadre del día, en la exportación de excel y en Vender") y era la
+      parte que FAControl nunca hizo. La cuenta va en SQL, así que hay una
+      prueba de que MySQL redondea igual que C#: si no, el Excel y la pantalla
+      mostrarían números distintos para el mismo día
+- [x] Migración `005_comision_vendedor.sql` + rollback, y `001` para bases nuevas
+- [x] 13 pruebas, incluida la que fija que se calcula sobre el SUBTOTAL
+- [ ] Prueba manual de Yuber
+
+### Respaldo y restauración (arreglos que salieron de la instalación real)
+- [x] **Los acentos ya no se pierden al restaurar.** Era el peor: "José Ángel"
+      entraba como "Jos", sin error ninguno
+- [x] `--default-character-set=utf8mb4` en las dos puntas
+- [x] Techo de 15 minutos: un MySQL que no responde ya no congela la ventana
+- [x] El .sql se arma en un `.parcial` y se renombra al final: no queda un
+      respaldo truncado con cara de bueno
+- [x] stderr se lee en paralelo (antes, con más de 4 KB de error, se colgaba)
+- [x] El error REAL de MySQL llega a pantalla, no el "se está cerrando la
+      canalización" que lo tapaba
+- [x] Se rechaza de entrada lo que no parece SQL, antes de tocar la base
+- [x] **Se conservó `--triggers`**, que FAControl había sacado: POS-500
+      sincroniza `usuario_permiso` con triggers y sin ellos la base restaurada
+      queda coja
+- [x] 9 pruebas contra MySQL real, incluida la que reproduce el bug de acentos
+- [ ] Prueba manual de Yuber: respaldar, restaurar en otra PC y revisar un
+      nombre con tilde
+
+### La base se pone al día sola al actualizar
+- [x] `VerificadorBaseDatos.ActualizarEsquemaAsync()`. Sin esto, actualizar
+      sobre una instalación de 1.1.0 hacía que la app **no abriera**: el primer
+      SELECT pedía `comision_activa` y esa columna no existía
+- [x] Corre en cada arranque, es idempotente y no pisa nada configurado
+- [x] Si no puede (permisos de MySQL), lo dice y manda a correr el script
+- [x] 5 pruebas, incluida la de la base "envejecida"
+- [ ] Prueba manual de Yuber: abrir 1.2.0 sobre una base de 1.1.0
+
+### Instalador 1.2.0
+- [x] MySQL pasa al **bundle completo** (593 MB, sin internet). El web se salteó
+      la pantalla de la contraseña de root en la instalación del 01-08
+- [x] `POS500_Setup_1.2.0.exe` — 885 MB
+- [ ] Prueba manual de Yuber: instalar en una PC limpia
+
+### Lo que NO se trajo, y por qué
+- **`EjecutarAutomaticoSiTocaAsync` del respaldo**: FAControl respalda solo cada
+  N días. POS-500 no tiene respaldo automático y agregarlo no estaba pedido.
+- **`MigradorEsquema` y el actualizador de FAControl 2.0.0**: descartados por
+  Yuber. Lo que se hizo acá es mucho más chico —agrega las columnas que falten,
+  sin tabla de versiones— y alcanza para esta entrega. El día que las
+  migraciones se acumulen, conviene el sistema completo.
+- **Todo lo que en el diff parecía distinto y no lo era**: `DbNamesPos`, el
+  prefijo `pos_` de las tablas y los encabezados "Portado de POS-500" son ruido
+  de la integración a la suite, no mejoras.
+
 ## Fase 1 — Cimientos (COMPLETA salvo prueba manual)
 - [x] Estructura de solución (POS500.sln + 8 proyectos src + 2 tests, clonada de PrestControl)
 - [x] Esquema `pos500_db` (`001_create_schema.sql`) adaptado de BDPOS-400.sql: DECIMAL(15,2), BCrypt, UTC, soft deletes, auditoría, `configuracion_negocio` (incluye `mostrar_cliente_en_venta` y `factura_siguiente` para numeración atómica) — probado en MySQL local, triggers verificados

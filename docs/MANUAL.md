@@ -39,6 +39,15 @@ aplicación**. Cada venta queda registrada a nombre de quien la hizo.
 > Si la impresora falla, **la venta ya quedó guardada**. Se abre una vista previa para que
 > puedas reintentar la impresión. Nunca pierdes una venta por culpa de la impresora.
 
+### "Tu comisión" (si el dueño la activó)
+
+Debajo del subtotal, en verde, aparece **cuánto ganas tú con esta venta**. Se
+calcula sobre el subtotal, sin el ITBIS: ese impuesto no es del negocio, se le
+entrega a la DGII.
+
+Si no ves esa línea es porque el negocio no usa comisión. La activa el
+administrador en Configuración.
+
 ---
 
 ## 3. Productos, Almacén y Caducidad
@@ -87,6 +96,14 @@ cada uno.
 > El administrador puede configurar que la caja **se cierre sola** a una hora fija
 > (Configuración → Cierre de caja automático).
 
+Si el negocio usa **comisión del vendedor**, aparece la tarjeta *Comisión del día*
+con el total, y en la tabla una columna con **lo que ganó cada cajero**: ese es
+el número para pagarles.
+
+> La comisión se muestra siempre al porcentaje que esté configurado HOY. Si lo
+> cambias, los cuadres de días anteriores pasan a mostrarse con el porcentaje
+> nuevo. Anota lo que pagaste antes de cambiarlo.
+
 Las facturas anuladas aparecen aparte y **no suman** al total: así ves que el dinero no
 "desapareció".
 
@@ -124,6 +141,11 @@ Aquí creas las cuentas de tus empleados:
 - **Apariencia**: tamaño del texto (si te cuesta leer, ponlo en Grande).
 - **Datos del negocio**: nombre, RNC (opcional), dirección, teléfono → salen en cada factura.
 - **Cálculos e impuestos**: el ITBIS (18%) se puede **desactivar** si tu negocio no lo cobra.
+- **Comisión del vendedor**: el porcentaje que gana quien vende, sobre el subtotal
+  (sin ITBIS). Se ve en Vender, en el cuadre y en el Excel que exportas (hoja
+  *Cuadres de caja*, columna **comision**). Aparte hay una casilla para
+  **mostrarla en la factura del cliente**: viene apagada, y encenderla solo
+  agrega una línea de desglose debajo del total — el cliente paga lo mismo.
 - **Ventas**: mostrar u ocultar el cliente en la pantalla de Vender.
 - **Impresión**: vista previa antes de imprimir (por defecto imprime directo), copias y el
   mensaje del pie del ticket.

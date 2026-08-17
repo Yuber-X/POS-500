@@ -50,12 +50,18 @@ public class ExportacionRepository
                 JOIN {DbNames.Producto} p ON p.id = d.producto_id
                 ORDER BY d.factura_id, d.id;
                 """, ct),
+            // La comisión sale acá porque esta es la hoja con la que se le paga
+            // al empleado. Va al porcentaje VIGENTE, no al del día del cuadre:
+            // no se guarda por cuadre, se calcula. Si está apagada, queda en 0.
             await LeerAsync(conexion, "Cuadres de caja", $"""
                 SELECT cc.id, TRIM(CONCAT(u.nombre, ' ', COALESCE(u.apellido, ''))) AS cajero,
                        cc.fecha, cc.total_facturas, cc.total_vendido,
+                       ROUND(cc.total_vendido * IF(cn.comision_activa, cn.comision_porcentaje, 0)
+                             / 100, 2)                            AS comision,
                        cc.tiempo_activo_segundos, cc.created_at
                 FROM {DbNames.CuadreCaja} cc
                 JOIN {DbNames.Usuario} u ON u.id = cc.usuario_id
+                JOIN {DbNames.ConfiguracionNegocio} cn ON cn.id = 1
                 ORDER BY cc.fecha DESC, cajero;
                 """, ct),
             // Sin password_hash: jamás sale de la base de datos

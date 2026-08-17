@@ -102,6 +102,83 @@ public class VerificadorBaseDatos
     }
 
     /// <summary>
+    /// Pone al día una base que YA existe, agregando las columnas que el
+    /// esquema fue ganando después de crearla.
+    ///
+    /// <b>Por qué hace falta:</b> <see cref="CrearEsquemaAsync"/> solo corre
+    /// cuando la base NO está. Sin esto, actualizar la aplicación sobre una
+    /// instalación vieja hace que el primer <c>SELECT</c> pida una columna que
+    /// no existe y la app no abra — con los datos intactos pero inalcanzables,
+    /// que para el cliente es lo mismo que haberlos perdido.
+    ///
+    /// No es un sistema de migraciones: no lleva registro de versiones. Cada
+    /// paso mira si la columna está y la agrega si falta, así que correrlo de
+    /// más no hace nada. El día que esto crezca, conviene la tabla de
+    /// migraciones de verdad.
+    ///
+    /// Nunca lanza: si el usuario de MySQL no puede hacer ALTER, se devuelve
+    /// el motivo y quien llama decide. Tumbar el arranque acá sería peor que
+    /// el problema que resuelve.
+    /// </summary>
+    /// <returns>null si todo quedó al día; el motivo si algo no se pudo aplicar.</returns>
+    public async Task<string?> ActualizarEsquemaAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            await using var conexion = new MySqlConnection(_cadenaConexion);
+            await conexion.OpenAsync(ct);
+
+            // 005 — comisión del vendedor. Las dos primeras van juntas porque
+            // el porcentaje sin el interruptor no significa nada.
+            await AsegurarColumnasAsync(conexion, "configuracion_negocio", "comision_activa",
+                """
+                ALTER TABLE configuracion_negocio
+                  ADD COLUMN comision_activa     TINYINT(1)   NOT NULL DEFAULT 0 AFTER itbis_tasa,
+                  ADD COLUMN comision_porcentaje DECIMAL(5,2) NOT NULL DEFAULT 0.00 AFTER comision_activa;
+                """, ct);
+
+            await AsegurarColumnasAsync(conexion, "configuracion_negocio", "comision_en_factura",
+                """
+                ALTER TABLE configuracion_negocio
+                  ADD COLUMN comision_en_factura TINYINT(1) NOT NULL DEFAULT 0 AFTER comision_porcentaje;
+                """, ct);
+
+            return null;
+        }
+        catch (MySqlException ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    /// <summary>
+    /// Ejecuta el ALTER solo si la columna testigo falta. La columna testigo es
+    /// la primera del bloque: o entran todas o no entró ninguna, porque el
+    /// ALTER es un solo comando.
+    /// </summary>
+    private static async Task AsegurarColumnasAsync(MySqlConnection conexion,
+        string tabla, string columnaTestigo, string alter, CancellationToken ct)
+    {
+        await using (var existe = conexion.CreateCommand())
+        {
+            existe.CommandText = """
+                SELECT COUNT(*) FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA = DATABASE()
+                  AND TABLE_NAME = @tabla AND COLUMN_NAME = @columna;
+                """;
+            existe.Parameters.AddWithValue("@tabla", tabla);
+            existe.Parameters.AddWithValue("@columna", columnaTestigo);
+            if (Convert.ToInt64(await existe.ExecuteScalarAsync(ct)) > 0)
+                return;
+        }
+
+        await using var cmd = conexion.CreateCommand();
+        cmd.CommandText = alter;
+        cmd.CommandTimeout = 120;
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>
     /// Prepara los scripts embebidos para ejecución por protocolo:
     ///  - retira CREATE DATABASE y USE (la BD la decide la cadena de conexión);
     ///  - la parte normal va en un solo batch multi-statement;

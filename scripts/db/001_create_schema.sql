@@ -246,6 +246,14 @@ CREATE TABLE configuracion_negocio (
   logo_ruta                VARCHAR(500)  NULL,
   itbis_activo             TINYINT(1)    NOT NULL DEFAULT 1,   -- OFF: sin ITBIS en venta/ticket
   itbis_tasa               DECIMAL(5,2)  NOT NULL DEFAULT 18.00,
+  -- Comision del vendedor. Del NEGOCIO, no de la terminal: si el dueño fija 5%,
+  -- ese 5% rige en las tres cajas. Mismo criterio que el ITBIS.
+  comision_activa          TINYINT(1)    NOT NULL DEFAULT 0,
+  comision_porcentaje      DECIMAL(5,2)  NOT NULL DEFAULT 0.00,
+  -- Si la comision se imprime en la factura del cliente. Decision aparte de
+  -- comision_activa: se puede calcular la comision para el cuadre sin
+  -- enseñarsela al cliente, y quien quiera eso no deberia tener que elegir.
+  comision_en_factura      TINYINT(1)    NOT NULL DEFAULT 0,
   redondeo                 ENUM('centavo','peso','arriba') NOT NULL DEFAULT 'centavo',
   moneda_simbolo           VARCHAR(10)   NOT NULL DEFAULT 'RD$',
   formato_miles            ENUM('coma','punto') NOT NULL DEFAULT 'coma',  -- 1,234.56 / 1.234,56

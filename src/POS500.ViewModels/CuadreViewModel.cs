@@ -9,7 +9,13 @@ using Serilog;
 namespace POS500.ViewModels;
 
 /// <summary>Fila del desglose por cajero (modo general).</summary>
-public record CuadreCajeroFila(CuadreResumen Cuadre)
+/// <param name="Comision">
+/// Lo que ganó ese cajero por sus ventas. Se calcula acá y no en la base
+/// porque el porcentaje puede cambiar: el cuadre siempre se muestra al
+/// porcentaje VIGENTE. Guardar la comisión con cada cuadre —para que el de
+/// ayer conserve el porcentaje de ayer— es otra decisión, y nadie la pidió.
+/// </param>
+public record CuadreCajeroFila(CuadreResumen Cuadre, decimal Comision = 0m)
 {
     public string Nombre => Cuadre.NombreCajero;
     public int Facturas => Cuadre.TotalFacturas;
@@ -35,15 +41,19 @@ public partial class CuadreViewModel : ObservableObject, IPaginaAsincrona
     private readonly CuadreService _cuadres;
     private readonly IDialogService _dialogos;
     private readonly AjustesLocales _ajustes;
+    /// <summary>De acá sale el % de comisión del vendedor: es del negocio.</summary>
+    private readonly ConfiguracionNegocioService _config;
 
     /// <summary>La App abre la vista previa imprimible del cierre.</summary>
     public event Action<CuadreGeneral, TamanoImpresion>? ImpresionSolicitada;
 
-    public CuadreViewModel(CuadreService cuadres, IDialogService dialogos, AjustesLocales ajustes)
+    public CuadreViewModel(CuadreService cuadres, IDialogService dialogos, AjustesLocales ajustes,
+        ConfiguracionNegocioService config)
     {
         _cuadres = cuadres;
         _dialogos = dialogos;
         _ajustes = ajustes;
+        _config = config;
         _fecha = FechaNegocio.Hoy.ToDateTime(TimeOnly.MinValue);
 
         Tamanos =
@@ -65,6 +75,14 @@ public partial class CuadreViewModel : ObservableObject, IPaginaAsincrona
     [ObservableProperty] private string _tituloCuadre = string.Empty;
     [ObservableProperty] private int _totalFacturas;
     [ObservableProperty] private decimal _totalVendido;
+
+    /// <summary>
+    /// Comisión del día. Aparece en el cuadre porque es donde el dueño decide
+    /// cuánto le paga a quién; en la factura solo sale si él lo pide.
+    /// </summary>
+    [ObservableProperty] private decimal _comisionTotal;
+    [ObservableProperty] private bool _mostrarComision;
+
     [ObservableProperty] private decimal _totalEfectivo;
     [ObservableProperty] private decimal _totalTarjeta;
     [ObservableProperty] private decimal _totalTransferencia;
@@ -144,6 +162,9 @@ public partial class CuadreViewModel : ObservableObject, IPaginaAsincrona
                 TituloCuadre = "Cuadre general del negocio";
                 TotalFacturas = general.TotalFacturas;
                 TotalVendido = general.TotalVendido;
+                // Comisión del día: sobre lo vendido, al porcentaje vigente
+                ComisionTotal = _config.Actual.ComisionSobre(general.TotalVendido);
+                MostrarComision = _config.Actual.ComisionActiva;
                 TotalEfectivo = general.TotalEfectivo;
                 TotalTarjeta = general.TotalTarjeta;
                 TotalTransferencia = general.TotalTransferencia;
@@ -153,8 +174,11 @@ public partial class CuadreViewModel : ObservableObject, IPaginaAsincrona
                 TiempoActivoTexto = $"{general.PorCajero.Count} cajero(s) con actividad";
                 YaCerrado = general.PorCajero.Count > 0 && general.TodosCerrados;
 
+                // Cada cajero con LA SUYA: el total del día no le sirve al dueño
+                // para saber cuánto le paga a cada uno.
                 foreach (var cajero in general.PorCajero)
-                    Desglose.Add(new CuadreCajeroFila(cajero));
+                    Desglose.Add(new CuadreCajeroFila(cajero,
+                        _config.Actual.ComisionSobre(cajero.TotalVendido)));
 
                 MensajeEstado = general.PorCajero.Count == 0
                     ? "Sin ventas registradas en este día."
@@ -169,6 +193,8 @@ public partial class CuadreViewModel : ObservableObject, IPaginaAsincrona
                 TituloCuadre = $"Cuadre de {cuadre.NombreCajero}";
                 TotalFacturas = cuadre.TotalFacturas;
                 TotalVendido = cuadre.TotalVendido;
+                ComisionTotal = _config.Actual.ComisionSobre(cuadre.TotalVendido);
+                MostrarComision = _config.Actual.ComisionActiva;
                 TotalEfectivo = cuadre.TotalEfectivo;
                 TotalTarjeta = cuadre.TotalTarjeta;
                 TotalTransferencia = cuadre.TotalTransferencia;

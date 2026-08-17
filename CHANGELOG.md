@@ -2,6 +2,72 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [1.2.0] — 2026-08-16 · Comisión del vendedor y el respaldo arreglado
+
+Segunda tanda de lo que se le mejoró al punto de venta mientras vivía dentro de
+FAControl. La 1.1.0 trajo lo de hasta el 31 de julio; esto es lo de después.
+
+### Agregado
+
+- **Comisión del vendedor.** Un porcentaje sobre lo que cada quien vende, que se
+  activa en Configuración. Aparece en **Vender** junto al subtotal —para que el
+  cajero sepa cuánto lleva ganado— y en el **cuadre del día**, con su columna
+  por cajero: el total del día no sirve para saber a quién se le paga cuánto.
+  También sale en la **exportación a Excel**, en la hoja de cuadres: es la hoja
+  con la que se le paga al empleado. Es del NEGOCIO y no de la terminal, igual
+  que el ITBIS: si el dueño fija 5%, ese 5% rige en las tres cajas.
+- **La comisión puede salir o no en la factura**, con su propia casilla. Empieza
+  apagada: enseñarle al cliente lo que gana el vendedor es una decisión del
+  dueño y nadie la toma por él. Cuando sale, va debajo del total como desglose
+  —el cliente paga lo mismo, no es un cargo extra.
+- **La base se pone al día sola al actualizar.** Hasta ahora el esquema solo se
+  creaba cuando la base no existía; a una base que ya estaba no la tocaba nadie.
+  Con eso, instalar esta versión sobre una anterior habría hecho que la
+  aplicación **no abriera**: el primer SELECT pediría una columna inexistente,
+  con los datos intactos pero inalcanzables.
+
+### Corregido
+
+- **Los acentos se perdían al restaurar un respaldo.** El .sql se leía línea por
+  línea y se escribía con la codificación de consola de Windows (CP850 en
+  español) en vez de UTF-8; MySQL cortaba el texto en el primer byte inválido y
+  **"José Ángel" entraba como "Jos"**. Sin error y sin aviso: se descubría con
+  los nombres ya cargados. Es el camino que se usa para migrar de PC, así que
+  el daño caía justo cuando el cliente estrenaba computadora.
+- **Un respaldo a medias parecía completo.** El .sql se escribía directo al
+  destino: si mysqldump moría a la mitad quedaba un archivo truncado con toda
+  la cara de estar bien, y eso solo se nota el día que hace falta. Ahora se arma
+  aparte y se renombra al final.
+- **El respaldo podía colgar la aplicación.** Los errores de MySQL se leían
+  recién al terminar; pasados los 4 KB, los dos procesos se quedaban esperándose
+  y la ventana no volvía nunca. Se leen en paralelo, y hay un techo de 15
+  minutos por si MySQL deja de responder.
+- **El error real de MySQL no llegaba a pantalla** al restaurar: lo tapaba un
+  "se está cerrando la canalización", que es el síntoma. Ahora se muestra lo que
+  dijo MySQL.
+- **Restaurar un archivo que no era un respaldo** arrancaba igual y moría a la
+  mitad, con la base ya tocada. Ahora se rechaza antes de empezar.
+
+### Instalador
+
+- **`POS500_Setup_1.2.0.exe`** (885 MB) con MySQL, AnyDesk y Google Drive.
+- **MySQL pasa al bundle completo** (593 MB) en vez del instalador web de 2 MB.
+  El web descarga al correr: necesita internet en el local y, en una instalación
+  real de FAControl, se salteó la pantalla donde se elige la contraseña de root
+  y nadie supo cuál quedó puesta.
+
+### Notas
+
+- El **respaldo se sigue llevando los triggers** (`--triggers`). POS-500
+  sincroniza `usuario_permiso` con ellos; un respaldo sin triggers restaura los
+  datos y deja la base coja: el próximo usuario que se cree nace sin permisos.
+  FAControl los había sacado del dump porque allá no hacían falta.
+- Migración `005_comision_vendedor.sql` (+ rollback), idempotente. No hace falta
+  correrla a mano: la aplicación la aplica al arrancar.
+- 27 pruebas nuevas (132 en total: 69 de servicios + 63 de integración). Las del respaldo corren contra MySQL de
+  verdad: el fallo de los acentos vivía en la frontera entre los dos procesos y
+  cualquier simulación se lo perdía.
+
 ## [1.0.1] — 2026-07-12
 
 ### Added
