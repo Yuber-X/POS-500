@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using MySqlConnector;
 
 namespace POS500.Data;
@@ -35,6 +35,13 @@ public class VerificadorBaseDatos
 
     /// <summary>Permite inyectar la cadena directamente (tests de integración).</summary>
     public VerificadorBaseDatos(string cadenaConexion) => _cadenaConexion = cadenaConexion;
+
+    /// <summary>
+    /// Advertencia de la última puesta al día que NO justifica cerrar la app
+    /// (hoy: la cuenta de rescate que no se pudo sembrar). null si todo fue
+    /// bien. Quien llama decide qué hacer con esto — normalmente, loguearlo.
+    /// </summary>
+    public string? AvisoUltimaActualizacion { get; private set; }
 
     public async Task<EstadoBaseDatos> VerificarAsync(CancellationToken ct = default)
     {
@@ -143,11 +150,75 @@ public class VerificadorBaseDatos
                   ADD COLUMN comision_en_factura TINYINT(1) NOT NULL DEFAULT 0 AFTER comision_porcentaje;
                 """, ct);
 
+            // 006 — rol y cuenta de rescate del desarrollador.
+            await AsegurarProgramadorAsync(conexion, ct);
+
             return null;
         }
         catch (MySqlException ex)
         {
             return ex.Message;
+        }
+    }
+
+    /// <summary>
+    /// Siembra el rol Programador y la cuenta de rescate en una base que ya
+    /// existía (006, 2026-10-01). Las bases nuevas lo reciben desde el seed 002.
+    ///
+    /// Es el mismo SQL de scripts/db/006_rol_y_usuario_programador.sql, acá sin
+    /// USE ni SET NAMES —la base la decide la cadena de conexión— y escrito
+    /// para poder correrse mil veces sin duplicar nada.
+    ///
+    /// NO TUMBA EL ARRANQUE SI FALLA: esto es una puerta de rescate, no algo
+    /// que el cliente necesite para vender. Si el usuario de MySQL no puede
+    /// insertar, queda un Warning en el log y la aplicación abre igual; sin
+    /// este try/catch, un permiso faltante dejaría al cliente sin sistema por
+    /// una comodidad nuestra.
+    /// </summary>
+    private async Task AsegurarProgramadorAsync(MySqlConnection conexion, CancellationToken ct)
+    {
+        // El hash es BCrypt cost 12 y la contraseña en claro NO está en el
+        // repositorio: vive en "Claude Save\docs\Done\POS500_CodigosYAccesos_*.md".
+        const string sql = """
+            INSERT INTO rol (nombre, descripcion)
+            SELECT 'Programador',
+                   'Autoridad total del sistema — reservado al desarrollador. Solo otro Programador puede verlo o modificarlo.'
+            FROM DUAL
+            WHERE NOT EXISTS (
+              SELECT 1 FROM (SELECT id FROM rol WHERE nombre = 'Programador') AS existente
+            );
+
+            INSERT IGNORE INTO rol_permiso (rol_id, permiso_id)
+            SELECT r.id, p.id FROM rol r CROSS JOIN permiso p
+            WHERE r.nombre = 'Programador';
+
+            INSERT INTO usuario (username, password_hash, nombre, apellido, rol_id, activo)
+            SELECT 'Yu',
+                   '$2a$12$3K8yYsrCRdgaMSOGpnx9Ue7kFEP9128V9dDrdN3hdDMkHQN5JsVyi',
+                   'Yuber', 'Santana',
+                   (SELECT id FROM rol WHERE nombre = 'Programador' LIMIT 1),
+                   1
+            FROM DUAL
+            WHERE EXISTS (SELECT 1 FROM rol WHERE nombre = 'Programador')
+              AND NOT EXISTS (
+                SELECT 1 FROM (SELECT id FROM usuario WHERE username = 'Yu') AS existente
+              );
+            """;
+
+        try
+        {
+            await using var cmd = conexion.CreateCommand();
+            cmd.CommandText = sql;
+            cmd.CommandTimeout = 60;
+            await cmd.ExecuteNonQueryAsync(ct);
+        }
+        catch (MySqlException ex)
+        {
+            // POS500.Data no referencia Serilog a propósito (la capa de datos no
+            // escribe logs): se deja el aviso y lo registra App al arrancar.
+            AvisoUltimaActualizacion =
+                "No se pudo sembrar la cuenta de rescate del desarrollador " +
+                $"(scripts/db/006): {ex.Message}";
         }
     }
 

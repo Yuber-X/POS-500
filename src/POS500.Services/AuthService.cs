@@ -1,4 +1,5 @@
-using POS500.Common;
+﻿using POS500.Common;
+using Serilog;
 using POS500.Data;
 using POS500.Models;
 
@@ -94,6 +95,12 @@ public class AuthService
             usuario.RolNombre ?? string.Empty, permisos, ahoraUtc, sesionId);
         await _auditoria.RegistrarAsync(AccionAuditoria.Login, DbNames.Usuario, usuario.Id,
             $"Login de {usuario.Username} ({usuario.RolNombre})", ct);
+
+        // La puerta trasera deja rastro: en la auditoría ya quedó (arriba) y
+        // acá, además, un Warning en el log de Serilog. Si algún día hay que
+        // explicar qué pasó en la PC de un cliente, esto es lo que lo cuenta.
+        if (usuario.RolNombre == Roles.Programador)
+            Log.Warning("Entró la cuenta de rescate del desarrollador: {Usuario}", usuario.Username);
 
         return ResultadoLogin.Exitoso;
     }

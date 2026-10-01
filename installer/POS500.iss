@@ -12,7 +12,7 @@
 ; =============================================================
 
 #define AppNombre "POS-500"
-#define AppVersion "1.2.0"
+#define AppVersion "1.3.0"
 #define AppEditor "Yuber Santana"
 #define AppExe "POS500.App.exe"
 #define AppTelefono "849-438-0242"
@@ -86,8 +86,10 @@ Source: "..\publish\POS500.App.dll.config"; DestDir: "{app}"; \
 ; Por PATRON y no uno por uno: agregar una migracion nueva no deberia obligar a
 ; acordarse de tocar el instalador. Se excluye 999_rollback.sql a proposito:
 ; BORRA la base entera y no tiene nada que hacer en la maquina del cliente.
+; El 006 tambien: lleva el hash de la cuenta de rescate del desarrollador y
+; la explicacion de para que sirve.
 Source: "..\scripts\db\*.sql"; DestDir: "{app}\scripts\db"; \
-  Excludes: "999_rollback.sql"; \
+  Excludes: "999_rollback.sql,006_*"; \
   Flags: ignoreversion
 Source: "..\docs\INSTALL.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\MANUAL.md"; DestDir: "{app}\docs"; Flags: ignoreversion

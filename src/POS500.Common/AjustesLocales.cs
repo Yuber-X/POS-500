@@ -37,6 +37,11 @@ public class AjustesLocales
 
     // Impresión y ticket (spec §8.3.G — preferencia por terminal)
     public string? ImpresoraPredeterminada { get; set; }
+    /// <summary>
+    /// "80mm" (térmica de caja) o "Carta" (impresora común). Hasta el
+    /// 2026-10-01 este ajuste existía pero no lo leía nadie: el ticket siempre
+    /// salía de 80 mm, aunque el negocio imprimiera en una láser.
+    /// </summary>
     public string TamanoPapel { get; set; } = "80mm";      // 80mm | Carta
     public int CopiasTicket { get; set; } = 1;
     public string? TicketEncabezado { get; set; }
@@ -59,6 +64,10 @@ public class AjustesLocales
 
     private static readonly string Ruta = Path.Combine(AppContext.BaseDirectory, "ajustes.json");
     private static readonly JsonSerializerOptions Opciones = new() { WriteIndented = true };
+
+    /// <summary>True si el ticket se imprime en hoja Carta y no en 80 mm.</summary>
+    public bool TicketEnCarta =>
+        string.Equals(TamanoPapel, "Carta", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Factor de escala de la UI según el tamaño elegido.</summary>
     public double FactorEscala => TamanoTexto switch

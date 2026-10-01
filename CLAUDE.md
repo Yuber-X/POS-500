@@ -1,4 +1,4 @@
-# CLAUDE.md — POS-500
+﻿# CLAUDE.md — POS-500
 
 > Guía de proyecto para Claude Code. Este archivo define el alcance, arquitectura y reglas específicas de **POS-500**, la versión moderna del POS-400 construida con la arquitectura probada de PrestControl. Se complementa con el `CLAUDE.md` global de freelance y con el `DESIGN.md` del proyecto.
 
@@ -201,10 +201,56 @@ auditoria.accion           → ENUM('crear','modificar','eliminar','consultar','
 | **Supervisor** | Ventas, Clientes, Productos, Almacén, Caducidad, Cuadre de todos los cajeros, Reportes, Búsqueda de comprobantes |
 | **Cajero** | Ventas, Clientes (solo consulta), Cuadre de su propio turno, Búsqueda de sus propios comprobantes |
 | **Vendedor** | Ventas, Clientes (crear/editar) |
+| **Programador** | Todo, como Admin. **Blindado**: ningún Admin lo ve en la lista de usuarios, ni lo edita, ni lo desactiva, ni le cambia la contraseña, ni puede asignar el rol. Solo otro Programador. |
 
 > **Regla añadida por Yuber (2026-07-11):** el módulo **Configuración es EXCLUSIVO del rol Admin**.
 > Para los demás roles no aparece en el sidebar. Esto reemplaza el reparto de cards por rol
 > que aparecía en §8.4 — la pantalla completa es solo-Admin.
+
+### 6.1. Rescate del desarrollador (006, 2026-10-01)
+
+El 2026-10-01 un cliente olvidó la contraseña del Admin y POS-500 no tenía por
+dónde entrar: solo un Admin puede restablecer contraseñas, los usuarios no se
+pueden borrar (las facturas los referencian con FK RESTRICT) y el wizard de
+cuenta inicial únicamente vuelve si la tabla `usuario` queda vacía. Se agregaron
+**dos puertas distintas**, y conviene no confundirlas:
+
+**1. La cuenta Programador — la de todos los días.**
+Usuario `Yu`, sembrada con el esquema. Se entra con ella, se va a Usuarios y se
+le restablece la contraseña al Admin. **No se pierde nada** y es lo que hay que
+usar cuando el negocio ya está andando.
+
+- La contraseña viaja SOLO como hash BCrypt cost 12. En claro vive únicamente en
+  `Claude Save\docs\Done\POS500_CodigosYAccesos_*.md`.
+- La siembra la hace la aplicación al arrancar
+  (`VerificadorBaseDatos.AsegurarProgramadorAsync`), no el seed 002: ese archivo
+  se copia a la PC del cliente con el instalador. Por lo mismo,
+  `scripts/db/006_*.sql` queda **excluido del instalador**.
+- Si la siembra falla (permisos de MySQL), **la app abre igual**: queda un
+  Warning en el log. Es una comodidad nuestra, no algo que el cliente necesite.
+- El wizard de primer arranque aparece igual que siempre:
+  `ExisteAlgunUsuarioAsync` no cuenta a los Programadores.
+- Cada login de esa cuenta deja rastro en `auditoria` y un Warning en Serilog.
+
+**2. El código de rescate — volver a cero.**
+En el login, **Ctrl+Alt+R** (no hay ningún botón que lleve ahí). Con el código
+válido se ve qué hay en la base y, **solo si está virgen**, se habilita borrar
+los usuarios para que vuelva a salir el wizard de cuenta inicial.
+
+- El código viaja como SHA-256 (`CodigoRescate`), en claro está en el mismo MD
+  privado. Es una lista: el día que se filtre, se agrega uno nuevo y se quita el
+  viejo.
+- **Se niega si hay facturas o cuadres.** No es precaución de más: las facturas
+  apuntan al emisor con FK RESTRICT —el DELETE fallaría igual— y una factura sin
+  emisor no se defiende ante la DGII. Con datos adentro, el camino es la puerta 1.
+- Lo que borra: usuarios del negocio (el Programador sobrevive), sus permisos,
+  las sesiones y la auditoría. Productos y clientes **no se tocan**.
+- Al terminar, la app se cierra: al volver a abrirla pide crear la cuenta inicial.
+
+⚠️ **Lo que esto NO resuelve:** es una contraseña fija igual en todas las
+instalaciones. Quien la conozca entra con autoridad total en CUALQUIER POS-500.
+Después de instalar en cada cliente conviene entrar como `Yu`, cambiarle la
+contraseña y anotarla en el expediente de ese cliente.
 
 ### Permisos individuales (override)
 
@@ -310,8 +356,14 @@ Requerido para que el ticket impreso muestre la información legal correcta.
 
 Solo accesible por rol **Admin**.
 
-**G) Impresión y ticket**
+**G) Impresión y ticket** — *implementada el 2026-10-01; hasta entonces solo
+existían los campos en `ajustes.json`, sin pantalla que los escribiera. El
+cliente lo reportó como "no reconoce la impresora".*
 - Impresora predeterminada (dropdown con impresoras instaladas del sistema)
+- Estado de esa impresora (sin papel / sin conexión / en error / trabajos en
+  cola), porque el spooler acepta el trabajo aunque la impresora no imprima:
+  sin esto, el cajero no tiene forma de saber por qué no sale el papel
+- Botón para abrir la cola de Windows de esa impresora
 - Tamaño de papel: `80mm` / `Carta` (radio buttons)
 - Número de copias del ticket (numérico 1-3)
 - Encabezado personalizable (textarea, texto libre que aparece arriba del ticket)

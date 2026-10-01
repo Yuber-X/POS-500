@@ -1,4 +1,4 @@
-# TODO — POS-500
+﻿# TODO — POS-500
 
 > Estado vivo del proyecto. Actualizar al cierre de cada bloque de trabajo.
 
@@ -147,3 +147,16 @@ mejoró después.
 ## Reglas nuevas de Yuber (2026-07-11) — ya integradas en CLAUDE.md
 - Cliente opcional en Vender + desactivable en Configuración (sección K, `configuracion_negocio`); `factura.cliente_id` NULLable
 - Configuración = solo Admin (sin cards parciales para otros roles)
+
+## v1.3.0 — Rescate del desarrollador (2026-10-01)
+- [x] Rol `Programador` con todos los permisos + cuenta `Yu` sembrada al arrancar (006)
+- [x] Blindaje: un Admin no la ve, no la edita, no la desactiva, no le cambia la contraseña ni puede asignar el rol
+- [x] El wizard de cuenta inicial sigue apareciendo (no se cuenta a los Programadores)
+- [x] Código de rescate en el login (Ctrl+Alt+R) para volver a cero, con guarda: se niega si hay facturas o cuadres
+- [x] `scripts/db/006` fuera del instalador y la cuenta fuera del seed 002 (ese archivo sí viaja al cliente)
+- [x] Fix: el botón de salir se veía como un cuadrado vacío (U+23FB no existe en Segoe UI ni en MDL2)
+- [x] Impresión: elegir impresora, ver su estado, prueba, abrir la cola y aviso cuando el ticket queda atascado (sección G de la spec, que estaba sin pantalla)
+- [x] El ticket respeta el tamaño de papel configurado (80 mm / Carta)
+- [x] Pruebas de integración corridas con MySQL encendido: 148 en verde (78 de servicios + 70 de datos), incluida la entrada real de `Yu` y el blindaje contra un Admin
+- [ ] Regenerar `publish\` y el instalador 1.3.0 cuando Yuber lo pida
+- [ ] Al instalar en cada cliente: entrar como `Yu`, cambiarle la contraseña y anotarla en el MD privado

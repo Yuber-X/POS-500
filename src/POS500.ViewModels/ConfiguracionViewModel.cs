@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS500.Common;
@@ -116,6 +117,35 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
     [ObservableProperty] private bool _mostrarClienteEnVenta = true;
 
     // --- Impresión (ajustes.json) ---
+    /// <summary>
+    /// Impresoras instaladas, con "(la predeterminada de Windows)" al frente.
+    ///
+    /// Esto faltaba hasta el 2026-10-01: el ajuste `ImpresoraPredeterminada`
+    /// existía y se usaba al imprimir, pero ninguna pantalla lo escribía, así
+    /// que siempre quedaba en null y el POS mandaba el ticket a la
+    /// predeterminada de Windows — sin forma de elegir otra. De ahí el "no
+    /// reconoce la impresora" del cliente.
+    /// </summary>
+    public ObservableCollection<string> ImpresorasDisponibles { get; } = [];
+
+    [ObservableProperty] private string _impresoraSeleccionada = Impresoras.PredeterminadaDeWindows;
+    [ObservableProperty] private string _estadoImpresoraTexto = string.Empty;
+    [ObservableProperty] private bool _impresoraConProblema;
+
+    /// <summary>
+    /// Ancho del ticket. Estaba en ajustes.json desde siempre pero nadie lo
+    /// leía: el ticket salía de 80 mm aunque el negocio imprimiera en láser,
+    /// y en una hoja Carta eso es una tira angosta en una esquina.
+    /// </summary>
+    public IReadOnlyList<Opcion<string>> TamanosPapel { get; } =
+    [
+        // Opcion<T> es (Valor, Etiqueta), en ese orden.
+        new("80mm", "Ticket 80 mm (impresora térmica)"),
+        new("Carta", "Hoja Carta (impresora común)")
+    ];
+
+    [ObservableProperty] private Opcion<string> _tamanoPapelSeleccionado = null!;
+
     [ObservableProperty] private bool _mostrarVistaPreviaTicket;
     [ObservableProperty] private string _copiasTicketTexto = "1";
     [ObservableProperty] private string _ticketPie = string.Empty;
@@ -134,6 +164,43 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
     [ObservableProperty] private string _mensajeExito = string.Empty;
     [ObservableProperty] private bool _ocupado;
 
+    /// <summary>
+    /// Relee la lista de impresoras y el estado de la elegida. Se llama al
+    /// abrir Configuración y desde el botón "Actualizar": una impresora de red
+    /// puede aparecer, desaparecer o caerse mientras la app está abierta.
+    /// </summary>
+    [RelayCommand]
+    public void RefrescarImpresoras()
+    {
+        var elegida = ImpresoraSeleccionada;
+
+        ImpresorasDisponibles.Clear();
+        foreach (var nombre in Impresoras.Listar())
+            ImpresorasDisponibles.Add(nombre);
+
+        // Si la guardada ya no está, se deja igual en la lista para que se vea
+        // cuál era: borrarla de la vista es perder la única pista del problema.
+        if (!string.IsNullOrWhiteSpace(elegida) && !ImpresorasDisponibles.Contains(elegida))
+            ImpresorasDisponibles.Add(elegida);
+
+        ImpresoraSeleccionada = string.IsNullOrWhiteSpace(elegida)
+            ? Impresoras.PredeterminadaDeWindows
+            : elegida;
+
+        ActualizarEstadoImpresora();
+    }
+
+    private void ActualizarEstadoImpresora()
+    {
+        var estado = Impresoras.Consultar(ImpresoraSeleccionada);
+        ImpresoraConProblema = estado.HayProblema;
+        EstadoImpresoraTexto = estado.EsPredeterminadaDeWindows && !estado.HayProblema
+            ? $"{estado.Nombre} (predeterminada de Windows) · {estado.Descripcion}"
+            : $"{estado.Nombre} · {estado.Descripcion}";
+    }
+
+    partial void OnImpresoraSeleccionadaChanged(string value) => ActualizarEstadoImpresora();
+
     public Task RefrescarAsync()
     {
         var cfg = _config.Actual;
@@ -150,6 +217,13 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
         MostrarClienteEnVenta = cfg.MostrarClienteEnVenta;
 
         TamanoTextoSeleccionado = Tamanos.First(t => t.Valor == _ajustes.TamanoTexto);
+        ImpresoraSeleccionada = string.IsNullOrWhiteSpace(_ajustes.ImpresoraPredeterminada)
+            ? Impresoras.PredeterminadaDeWindows
+            : _ajustes.ImpresoraPredeterminada;
+        TamanoPapelSeleccionado = TamanosPapel.FirstOrDefault(
+            t => string.Equals(t.Valor, _ajustes.TamanoPapel, StringComparison.OrdinalIgnoreCase))
+            ?? TamanosPapel[0];
+        RefrescarImpresoras();
         MostrarVistaPreviaTicket = _ajustes.MostrarVistaPreviaTicket;
         CopiasTicketTexto = _ajustes.CopiasTicket.ToString(CulturaDo);
         TicketPie = _ajustes.TicketPie ?? string.Empty;
@@ -235,6 +309,13 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
 
             var escalaAnterior = _ajustes.FactorEscala;
             _ajustes.TamanoTexto = TamanoTextoSeleccionado.Valor;
+            // Vacío = "la que diga Windows": así ajustes.json no queda atado a
+            // un nombre de impresora que mañana puede no existir.
+            _ajustes.ImpresoraPredeterminada =
+                ImpresoraSeleccionada == Impresoras.PredeterminadaDeWindows
+                    ? null
+                    : ImpresoraSeleccionada;
+            _ajustes.TamanoPapel = TamanoPapelSeleccionado?.Valor ?? "80mm";
             _ajustes.MostrarVistaPreviaTicket = MostrarVistaPreviaTicket;
             _ajustes.CopiasTicket = copias;
             _ajustes.TicketPie = string.IsNullOrWhiteSpace(TicketPie) ? null : TicketPie.Trim();

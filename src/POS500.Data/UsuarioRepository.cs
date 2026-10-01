@@ -1,4 +1,4 @@
-using MySqlConnector;
+﻿using MySqlConnector;
 using POS500.Common;
 using POS500.Models;
 
@@ -11,14 +11,44 @@ public class UsuarioRepository
 
     public UsuarioRepository(ConexionFactory factory) => _factory = factory;
 
-    /// <summary>True si ya existe al menos un usuario (decide wizard inicial vs login).</summary>
+    /// <summary>
+    /// True si ya existe al menos un usuario DEL NEGOCIO (decide wizard inicial
+    /// vs login).
+    ///
+    /// La cuenta de rescate del desarrollador (rol Programador, sembrada con el
+    /// esquema) queda FUERA de la cuenta a propósito: existe desde el minuto
+    /// cero, pero el cliente tiene que ver el wizard de cuenta inicial igual
+    /// que si no estuviera (006, 2026-10-01).
+    /// </summary>
     public async Task<bool> ExisteAlgunUsuarioAsync(CancellationToken ct = default)
     {
         using var conexion = await _factory.AbrirAsync(ct);
         using var cmd = conexion.CreateCommand();
-        cmd.CommandText = $"SELECT COUNT(*) FROM {DbNames.Usuario};";
+        cmd.CommandText = $"""
+            SELECT COUNT(*)
+            FROM {DbNames.Usuario} u
+            LEFT JOIN {DbNames.Rol} r ON r.id = u.rol_id
+            WHERE COALESCE(r.nombre, '') <> @programador;
+            """;
+        cmd.Parameters.AddWithValue("@programador", Roles.Programador);
         var total = Convert.ToInt64(await cmd.ExecuteScalarAsync(ct));
         return total > 0;
+    }
+
+    /// <summary>True si ese usuario es un Programador (cuenta blindada, 006).</summary>
+    public async Task<bool> EsProgramadorAsync(long usuarioId, CancellationToken ct = default)
+    {
+        using var conexion = await _factory.AbrirAsync(ct);
+        using var cmd = conexion.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT COUNT(*)
+            FROM {DbNames.Usuario} u
+            JOIN {DbNames.Rol} r ON r.id = u.rol_id
+            WHERE u.id = @id AND r.nombre = @programador;
+            """;
+        cmd.Parameters.AddWithValue("@id", usuarioId);
+        cmd.Parameters.AddWithValue("@programador", Roles.Programador);
+        return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct)) > 0;
     }
 
     public async Task<Usuario?> ObtenerPorUsernameAsync(string username, CancellationToken ct = default)
@@ -115,7 +145,13 @@ public class UsuarioRepository
     // Admin de Usuarios (solo Admin)
     // ------------------------------------------------------------------
 
-    public async Task<List<Usuario>> ObtenerTodosAsync(CancellationToken ct = default)
+    /// <summary>
+    /// Todos los usuarios. Con <paramref name="incluirProgramadores"/> en false
+    /// se OCULTAN las cuentas de rescate del desarrollador (006): un Admin no
+    /// puede tocar lo que no ve.
+    /// </summary>
+    public async Task<List<Usuario>> ObtenerTodosAsync(bool incluirProgramadores,
+        CancellationToken ct = default)
     {
         using var conexion = await _factory.AbrirAsync(ct);
         using var cmd = conexion.CreateCommand();
@@ -124,8 +160,11 @@ public class UsuarioRepository
                    u.rol_id, r.nombre AS rol_nombre, u.activo, u.created_at, u.last_login_at
             FROM {DbNames.Usuario} u
             LEFT JOIN {DbNames.Rol} r ON r.id = u.rol_id
+            WHERE @incluirProgramadores = 1 OR COALESCE(r.nombre, '') <> @programador
             ORDER BY u.activo DESC, u.nombre;
             """;
+        cmd.Parameters.AddWithValue("@incluirProgramadores", incluirProgramadores ? 1 : 0);
+        cmd.Parameters.AddWithValue("@programador", Roles.Programador);
 
         var lista = new List<Usuario>();
         using var reader = await cmd.ExecuteReaderAsync(ct);

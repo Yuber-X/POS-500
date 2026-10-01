@@ -1,4 +1,4 @@
-# Manual de POS-500
+﻿# Manual de POS-500
 
 > Guía del día a día, en lenguaje sencillo. No hace falta saber de computadoras.
 
@@ -38,6 +38,24 @@ aplicación**. Cada venta queda registrada a nombre de quien la hizo.
 
 > Si la impresora falla, **la venta ya quedó guardada**. Se abre una vista previa para que
 > puedas reintentar la impresión. Nunca pierdes una venta por culpa de la impresora.
+
+### Si aparece "Revisa la impresora"
+
+Quiere decir que el ticket salió del POS y está esperando en la cola de Windows,
+pero la impresora no lo va a sacar hasta que alguien la atienda. El mensaje dice
+qué le pasa (sin papel, sin conexión, en error…) y cuántos tickets están
+esperando. **La factura ya está registrada**: en cuanto la impresora se
+recupere, el papel sale solo.
+
+Si no se recupera, andá a **Configuración → Impresión y ticket**:
+
+1. Mirá el renglón de estado: si está en rojo, dice el problema.
+2. **Imprimir prueba** manda una hoja de prueba por el mismo camino que un
+   ticket. Si la prueba tampoco sale, el problema es de la impresora o de su
+   conexión, no del POS.
+3. **Ver la cola de impresión** abre la lista de trabajos pendientes. Ahí se
+   cancelan los que quedaron atascados (clic derecho → Cancelar).
+4. Si cambiaste de impresora, elegila en la lista de arriba y guardá.
 
 ### "Tu comisión" (si el dueño la activó)
 

@@ -1,4 +1,4 @@
-namespace POS500.Common;
+﻿namespace POS500.Common;
 
 /// <summary>
 /// Sesión del usuario autenticado (patrón del POS-400, ahora multiusuario:
@@ -18,7 +18,13 @@ public static class SesionActual
     private static HashSet<string> _permisos = [];
 
     public static bool HaySesionActiva => Id > 0;
-    public static bool EsAdmin => Rol == "Admin";
+    public static bool EsAdmin => Rol == Roles.Admin;
+
+    /// <summary>
+    /// True si quien entró es la cuenta de rescate del desarrollador (006).
+    /// Es lo que habilita ver y tocar a otros Programadores: un Admin no puede.
+    /// </summary>
+    public static bool EsProgramador => Rol == Roles.Programador;
 
     /// <summary>True si el usuario tiene el permiso (código de la tabla permiso).</summary>
     public static bool TienePermiso(string codigoPermiso) => _permisos.Contains(codigoPermiso);

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -14,15 +14,27 @@ namespace POS500.Printing;
 /// </summary>
 public static class TicketVisualFactory
 {
-    private const double Ancho = 302;
+    private const double Ancho = 302;        // 80 mm @96dpi
+    private const double AnchoCarta = 794;   // 210 mm @96dpi
     private static readonly CultureInfo CulturaDo = CultureInfo.GetCultureInfo("es-DO");
     private static readonly FontFamily Mono = new("Consolas");
 
+    /// <summary>
+    /// El ticket. <paramref name="tamano"/> decide el ancho: 80 mm para la
+    /// térmica de la caja, Carta para una impresora común.
+    ///
+    /// POR QUÉ IMPORTA (2026-10-01): hasta ahora el ticket siempre se dibujaba
+    /// de 80 mm. En una impresora láser con papel Carta eso sale como una tira
+    /// angosta en la esquina de una hoja entera — el cliente lo vive como "la
+    /// impresión sale mal". El tamaño se elige en Configuración.
+    /// </summary>
     public static FrameworkElement Crear(
         VentaResultado venta, ConfiguracionNegocio negocio,
-        string nombreCajero, string? encabezadoExtra, string? pie)
+        string nombreCajero, string? encabezadoExtra, string? pie,
+        TamanoImpresion tamano = TamanoImpresion.Ticket80mm)
     {
-        var panel = new StackPanel { Width = Ancho, Background = Brushes.White };
+        var ancho = tamano == TamanoImpresion.Carta ? AnchoCarta : Ancho;
+        var panel = new StackPanel { Width = ancho, Background = Brushes.White };
         var margen = new Thickness(12, 2, 12, 2);
 
         // --- Encabezado del negocio ---
@@ -88,8 +100,50 @@ public static class TicketVisualFactory
             11, FontWeights.Normal, TextAlignment.Center, new Thickness(12, 4, 12, 16)));
 
         // Medir/organizar para poder imprimir sin mostrarse en pantalla
+        panel.Measure(new Size(ancho, double.PositiveInfinity));
+        panel.Arrange(new Rect(0, 0, ancho, panel.DesiredSize.Height));
+        return panel;
+    }
+
+    /// <summary>
+    /// Página de prueba (Configuración → "Imprimir prueba", 2026-10-01).
+    ///
+    /// Sale por el MISMO camino que un ticket real —mismo ancho de 80 mm, misma
+    /// impresora, mismo PrintVisual—, así que si esto sale bien, un ticket sale
+    /// bien. Probar con el Bloc de notas no sirve: usa otra impresora y otro
+    /// tamaño de papel.
+    /// </summary>
+    public static FrameworkElement CrearPrueba(string nombreNegocio, string nombreImpresora)
+    {
+        var panel = new StackPanel { Width = Ancho, Background = Brushes.White };
+        var margen = new Thickness(12, 2, 12, 2);
+
+        panel.Children.Add(Texto("PRUEBA DE IMPRESIÓN", 15, FontWeights.Bold,
+            TextAlignment.Center, new Thickness(12, 14, 12, 2)));
+        panel.Children.Add(Texto("POS-500", 11, FontWeights.Normal, TextAlignment.Center, margen));
+        panel.Children.Add(Separador());
+
+        panel.Children.Add(Fila("Negocio:", nombreNegocio, FontWeights.Normal));
+        panel.Children.Add(Fila("Impresora:", nombreImpresora, FontWeights.Normal));
+        panel.Children.Add(Fila("Fecha:",
+            TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, ZonaRd())
+                .ToString("dd/MM/yyyy hh:mm tt", CulturaDo), FontWeights.Normal));
+        panel.Children.Add(Separador());
+
+        // Una línea de cada tamaño: si el papel está mal calibrado, acá se ve.
+        panel.Children.Add(Texto("Si lees esto completo y sin cortes,", 11,
+            FontWeights.Normal, TextAlignment.Center, margen));
+        panel.Children.Add(Texto("la impresora está lista.", 11,
+            FontWeights.Normal, TextAlignment.Center, margen));
+        panel.Children.Add(Separador());
+        panel.Children.Add(Fila("1 x RD$ 100.00", "RD$ 100.00", FontWeights.Normal));
+        panel.Children.Add(Fila("TOTAL", "RD$ 100.00", FontWeights.Bold, 14));
+        panel.Children.Add(Texto("— fin de la prueba —", 10, FontWeights.Normal,
+            TextAlignment.Center, new Thickness(12, 10, 12, 18)));
+
         panel.Measure(new Size(Ancho, double.PositiveInfinity));
         panel.Arrange(new Rect(0, 0, Ancho, panel.DesiredSize.Height));
+        panel.UpdateLayout();
         return panel;
     }
 

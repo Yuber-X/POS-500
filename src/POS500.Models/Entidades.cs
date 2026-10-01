@@ -1,4 +1,4 @@
-namespace POS500.Models;
+﻿namespace POS500.Models;
 
 /// <summary>Empleado del negocio (sistema multiusuario con roles).</summary>
 public class Usuario
@@ -308,7 +308,12 @@ public record FiltroAuditoria(
     AccionAuditoria? Accion,
     int Limite = 300);
 
-/// <summary>Entrada del log de auditoría (inmutable, nunca se borra).</summary>
+/// <summary>
+/// Entrada del log de auditoría (inmutable: la aplicación nunca la edita ni la
+/// borra). Única excepción: el rescate del desarrollador sobre una instalación
+/// todavía sin facturas ni cuadres — ahí lo que hay son logins de prueba y la
+/// instalación se está dejando como recién puesta (006, 2026-10-01).
+/// </summary>
 public class Auditoria
 {
     public long Id { get; set; }
@@ -319,4 +324,19 @@ public class Auditoria
     public string? Descripcion { get; set; }
     public string? IpLocal { get; set; }
     public DateTime TimestampUtc { get; set; }
+}
+
+/// <summary>
+/// Lo que el rescate necesita saber antes de borrar nada (006): si hay
+/// facturas o cuadres, los usuarios NO se pueden borrar — las dos tablas los
+/// referencian con FK RESTRICT y, sobre todo, una factura sin emisor no es una
+/// factura.
+/// </summary>
+/// <param name="Facturas">Comprobantes emitidos.</param>
+/// <param name="Cuadres">Cuadres de caja cerrados.</param>
+/// <param name="UsuariosDelNegocio">Usuarios sin contar la cuenta del desarrollador.</param>
+public record DiagnosticoRescate(int Facturas, int Cuadres, int UsuariosDelNegocio)
+{
+    /// <summary>True si la instalación está virgen y se puede volver a cero.</summary>
+    public bool SePuedeRestablecer => Facturas == 0 && Cuadres == 0;
 }

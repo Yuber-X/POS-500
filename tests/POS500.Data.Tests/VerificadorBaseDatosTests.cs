@@ -1,4 +1,4 @@
-using FluentAssertions;
+﻿using FluentAssertions;
 using MySqlConnector;
 using POS500.Data;
 
@@ -67,12 +67,22 @@ public class VerificadorBaseDatosTests : IAsyncLifetime
         await using var conexion = new MySqlConnection(CadenaProvision);
         await conexion.OpenAsync();
 
-        // Seed ejecutado: 4 roles y sus permisos
-        (await Escalar(conexion, "SELECT COUNT(*) FROM rol;")).Should().Be(4);
+        // Seed ejecutado: los 4 roles del negocio + Programador (006) con sus
+        // permisos. El Programador tiene el catálogo entero, igual que Admin.
+        (await Escalar(conexion, "SELECT COUNT(*) FROM rol;")).Should().Be(5);
         (await Escalar(conexion, """
             SELECT COUNT(*) FROM rol_permiso rp
             JOIN rol r ON r.id = rp.rol_id WHERE r.nombre = 'Admin';
             """)).Should().Be(15);
+        (await Escalar(conexion, """
+            SELECT COUNT(*) FROM rol_permiso rp
+            JOIN rol r ON r.id = rp.rol_id WHERE r.nombre = 'Programador';
+            """)).Should().Be(15);
+
+        // La CUENTA del desarrollador NO la siembra el esquema: la pone la
+        // aplicación al arrancar (AsegurarProgramadorAsync), porque este .sql
+        // viaja a la PC del cliente dentro del instalador.
+        (await Escalar(conexion, "SELECT COUNT(*) FROM usuario;")).Should().Be(0);
 
         // Triggers vivos: crear un usuario Cajero debe heredar sus 4 permisos
         await using (var cmd = conexion.CreateCommand())

@@ -18,7 +18,10 @@ INSERT INTO rol (nombre, descripcion) VALUES
   ('Admin',      'Acceso total, único rol con Configuración y gestión de usuarios'),
   ('Supervisor', 'Operación completa del piso de venta, sin configuración ni usuarios'),
   ('Cajero',     'Ventas, consulta de clientes, su propio cuadre y comprobantes'),
-  ('Vendedor',   'Ventas y gestión de clientes');
+  ('Vendedor',   'Ventas y gestión de clientes'),
+  -- Rescate del desarrollador (006, 2026-10-01). No se ofrece en la pantalla de
+  -- Usuarios y ningún Admin lo ve: el blindaje vive en UsuarioService.
+  ('Programador','Autoridad total del sistema — reservado al desarrollador. Solo otro Programador puede verlo o modificarlo.');
 
 -- Permisos por módulo/acción
 INSERT INTO permiso (codigo, nombre, descripcion) VALUES
@@ -62,3 +65,14 @@ INSERT INTO rol_permiso (rol_id, permiso_id)
 SELECT r.id, p.id FROM rol r
 JOIN permiso p ON p.codigo IN ('vender','clientes','clientes_editar')
 WHERE r.nombre = 'Vendedor';
+
+-- Programador: todos los permisos, como Admin (006)
+INSERT INTO rol_permiso (rol_id, permiso_id)
+SELECT r.id, p.id FROM rol r CROSS JOIN permiso p
+WHERE r.nombre = 'Programador';
+
+-- La CUENTA que usa ese rol no se siembra acá a propósito: este archivo se
+-- copia a la PC del cliente con el instalador, y ni el nombre de usuario ni el
+-- hash tienen por qué quedar a la vista en un .sql. La siembra la hace la
+-- aplicación al arrancar (VerificadorBaseDatos.AsegurarProgramadorAsync); para
+-- hacerlo a mano está scripts/db/006, que NO viaja en el instalador.

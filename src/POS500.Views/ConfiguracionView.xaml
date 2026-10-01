@@ -128,6 +128,50 @@
           <TextBlock Text="Al cobrar, el ticket se imprime solo. Activa la vista previa solo si quieres revisarlo antes."
                      Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,16" />
 
+          <!-- Elegir impresora. Faltaba: el ajuste existía pero no había dónde
+               tocarlo, así que el ticket siempre iba a la predeterminada de
+               Windows (reportado por el cliente el 2026-10-01). -->
+          <TextBlock Text="Impresora para los tickets" Style="{DynamicResource Input.Label}" />
+          <Grid Margin="0,6,0,6">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="8" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ComboBox Grid.Column="0" MaxDropDownHeight="260"
+                      ItemsSource="{Binding ImpresorasDisponibles}"
+                      SelectedItem="{Binding ImpresoraSeleccionada, Mode=TwoWay}" />
+            <Button Grid.Column="2" Content="Actualizar" Style="{DynamicResource Boton.Secundario}"
+                    Command="{Binding RefrescarImpresorasCommand}" />
+          </Grid>
+
+          <!-- Qué le pasa a esa impresora AHORA. Con la impresora en error, los
+               tickets se quedan en la cola de Windows y no sale el papel: acá
+               se ve, en vez de adivinar. -->
+          <TextBlock Text="{Binding EstadoImpresoraTexto}" TextWrapping="Wrap" Margin="0,0,0,10">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock" BasedOn="{StaticResource Texto.Caption}">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ImpresoraConProblema}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Destructivo}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+
+          <TextBlock Text="Tamaño del papel del ticket" Style="{DynamicResource Input.Label}" />
+          <ComboBox Width="300" HorizontalAlignment="Left" Margin="0,6,0,12"
+                    ItemsSource="{Binding TamanosPapel}"
+                    SelectedItem="{Binding TamanoPapelSeleccionado}" />
+
+          <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+            <Button Content="Imprimir prueba" Style="{DynamicResource Boton.Secundario}"
+                    Click="BotonProbarImpresion_Click" />
+            <Button Content="Ver la cola de impresión" Style="{DynamicResource Boton.Secundario}"
+                    Margin="8,0,0,0" Click="BotonVerCola_Click" />
+          </StackPanel>
+
           <CheckBox Content="Mostrar vista previa antes de imprimir el ticket de venta"
                     IsChecked="{Binding MostrarVistaPreviaTicket}"
                     FontSize="13" Foreground="{DynamicResource Brush.TextoPrincipal}" />

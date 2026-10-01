@@ -248,7 +248,10 @@ public partial class App : Application
             var ajustes = _servicios.GetRequiredService<POS500.Common.AjustesLocales>();
             var visual = POS500.Printing.TicketVisualFactory.Crear(
                 factura, negocio, POS500.Common.SesionActual.Nombre,
-                ajustes.TicketEncabezado, ajustes.TicketPie);
+                ajustes.TicketEncabezado, ajustes.TicketPie,
+                ajustes.TicketEnCarta
+                    ? POS500.Models.TamanoImpresion.Carta
+                    : POS500.Models.TamanoImpresion.Ticket80mm);
 
             // Al reimprimir siempre se muestra la vista previa: el cajero está
             // buscando ese comprobante, no cobrando a un cliente que espera
@@ -263,8 +266,34 @@ public partial class App : Application
 
             try
             {
-                POS500.Printing.ImpresoraTickets.ImprimirDirecto(
+                var resultado = POS500.Printing.ImpresoraTickets.ImprimirDirecto(
                     visual, descripcion, ajustes.CopiasTicket, ajustes.ImpresoraPredeterminada);
+
+                // El ticket se mandó, pero el spooler recibe igual con la
+                // impresora apagada o en error: ahí el papel no sale y el
+                // cajero tiene que enterarse AHORA (2026-10-01).
+                if (resultado.Advertencia is { } aviso)
+                {
+                    Log.Warning("Impresión con problema ({Descripcion}): {Aviso}", descripcion, aviso);
+                    MessageBox.Show(aviso, "POS-500 — Revisa la impresora",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+            catch (POS500.Printing.ImpresoraNoDisponibleException exFalta)
+            {
+                // La impresora elegida en Configuración ya no está. Se dice cuál
+                // era —si no, "no reconoce la impresora" y a adivinar— y se abre
+                // la vista previa para poder sacar el ticket por otra.
+                Log.Warning(exFalta, "Impresora configurada ausente: {Impresora}", exFalta.Nombre);
+                MessageBox.Show(
+                    exFalta.Message + "\n\nElige otra en Configuración → Impresión y ticket.\n" +
+                    "Mientras tanto, se abre la vista previa para que puedas imprimir por otra.",
+                    "POS-500 — Impresora no encontrada",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                new TicketWindow(visual, descripcion, ajustes.CopiasTicket)
+                {
+                    Owner = MainWindow
+                }.ShowDialog();
             }
             catch (Exception exImpresion)
             {
@@ -355,6 +384,12 @@ public partial class App : Application
                             titulo, MessageBoxButton.OK, MessageBoxImage.Error);
                         return false;
                     }
+
+                    // Avisos que no justifican cerrar la app (hoy: la cuenta de
+                    // rescate del desarrollador que no se pudo sembrar).
+                    if (verificador.AvisoUltimaActualizacion is { } aviso)
+                        Log.Warning("Puesta al día de la base: {Aviso}", aviso);
+
                     return true;
 
                 case EstadoBaseDatos.FaltaBaseDatos:
@@ -367,6 +402,13 @@ public partial class App : Application
                         return false;
 
                     await verificador.CrearEsquemaAsync();
+                    // El esquema recién creado no pasa por la puesta al día, y
+                    // ahí es donde se siembra la cuenta de rescate: sin esta
+                    // llamada, una instalación nueva se quedaría sin ella hasta
+                    // el segundo arranque.
+                    await verificador.ActualizarEsquemaAsync();
+                    if (verificador.AvisoUltimaActualizacion is { } avisoSiembra)
+                        Log.Warning("Puesta al día tras crear la base: {Aviso}", avisoSiembra);
                     Log.Information("Base de datos creada automáticamente en el primer arranque");
                     MessageBox.Show(
                         "Base de datos creada correctamente. ¡Todo listo para empezar!",
@@ -451,6 +493,7 @@ public partial class App : Application
         servicios.AddSingleton<CuadreRepository>();
         servicios.AddSingleton<AnaliticaRepository>();
         servicios.AddSingleton<ExportacionRepository>();
+        servicios.AddSingleton<RescateRepository>();
 
         // Services
         servicios.AddSingleton<AuditoriaService>();
@@ -469,11 +512,13 @@ public partial class App : Application
             new RespaldoService(sp.GetRequiredService<ConexionFactory>().CadenaConexion));
         servicios.AddSingleton<CierreAutomatico>();
         servicios.AddSingleton<UsuarioService>();
+        servicios.AddSingleton<RescateService>();
         servicios.AddSingleton(POS500.Common.AjustesLocales.Cargar());
         servicios.AddSingleton<POS500.Common.IDialogService, DialogService>();
 
         // ViewModels
         servicios.AddTransient<LoginViewModel>();   // nueva en cada login (cambio de usuario)
+        servicios.AddTransient<RescateViewModel>();
         servicios.AddSingleton<MainViewModel>();
         servicios.AddSingleton<ClientesViewModel>();
         servicios.AddSingleton<ClienteFormViewModel>();
@@ -491,6 +536,10 @@ public partial class App : Application
 
         // Views
         servicios.AddTransient<LoginWindow>();      // una ventana cerrada no se reabre
+        servicios.AddTransient<RescateWindow>();
+        // El login la abre bajo demanda (Ctrl+Alt+R): con la fábrica no hace
+        // falta que la capa de Views conozca el contenedor.
+        servicios.AddSingleton<Func<RescateWindow>>(sp => sp.GetRequiredService<RescateWindow>);
         servicios.AddSingleton<MainWindow>();
 
         return servicios.BuildServiceProvider();

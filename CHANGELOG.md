@@ -1,6 +1,76 @@
-# Changelog — POS-500
+﻿# Changelog — POS-500
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
+
+## [1.3.0] — 2026-10-01 · Rescate del desarrollador e impresión
+
+Dos reportes del mismo día: un cliente olvidó la contraseña del Admin y quedó
+afuera (POS-500 no tenía ninguna puerta de rescate; FAControl sí, desde julio),
+y otro reportó "errores de print, no reconoce la impresora".
+
+### Impresión
+
+- **Ya se puede ELEGIR la impresora** (Configuración → Impresión y ticket). El
+  ajuste existía en `ajustes.json` desde el principio y la impresión lo usaba,
+  pero **ninguna pantalla lo escribía**: quedaba siempre vacío y el ticket salía
+  por la predeterminada de Windows, sin forma de cambiarlo. Eso es lo que el
+  cliente vivía como "no reconoce la impresora".
+- **Se ve qué le pasa a la impresora**, ahí mismo y en rojo cuando hay problema:
+  sin papel, papel atascado, tapa abierta, sin conexión, en pausa, en error, o
+  cuántos trabajos tiene esperando. Con botón "Actualizar", porque una impresora
+  de red se cae y se recupera sola.
+- **Botón "Imprimir prueba"**, que sale por el mismo camino que un ticket real
+  (misma impresora, mismo ancho, mismo método). Probar con el Bloc de notas no
+  sirve: usa otra impresora y otro papel.
+- **Botón "Ver la cola de impresión"**, que abre la cola de esa impresora —donde
+  se cancelan los tickets atascados cuando estuvo en error.
+- **Aviso al cajero cuando el ticket no va a salir.** Mandar a imprimir casi
+  nunca falla, porque el que recibe el trabajo es el spooler de Windows, no la
+  impresora: con la impresora apagada o en error, el ticket se encola igual y el
+  POS daba todo por bien. Ahora, después de mandarlo, se mira el estado y si hay
+  problema se avisa —diciendo cuál es y cuántos trabajos hay esperando— aclarando
+  que **la factura ya quedó registrada**.
+- **Si la impresora configurada ya no está instalada**, se dice cuál era y se
+  abre la vista previa para poder imprimir por otra, en vez de fallar sin más.
+- **El ticket ya respeta el tamaño de papel** (80 mm u hoja Carta). También
+  estaba en `ajustes.json` sin que nadie lo leyera: el ticket se dibujaba siempre
+  de 80 mm, y en una impresora láser con hoja Carta eso sale como una tira
+  angosta en una esquina.
+
+### Agregado
+
+- **Cuenta del desarrollador (rol `Programador`).** Autoridad total y blindada:
+  ningún Admin la ve en la lista de usuarios, ni la edita, ni la desactiva, ni
+  le cambia la contraseña, ni puede asignar ese rol. Se entra con ella y se le
+  restablece la contraseña al Admin desde Usuarios, **sin perder un solo dato**.
+  La contraseña viaja únicamente como hash BCrypt cost 12, y el script que la
+  explica no va en el instalador. Cada login de esa cuenta queda en la auditoría
+  y como Warning en el log.
+- **El wizard de primer arranque no cambia.** La cuenta existe desde el minuto
+  cero, pero el cliente ve lo mismo de siempre: `ExisteAlgunUsuarioAsync` no
+  cuenta a los Programadores.
+- **Código de rescate para volver a cero** (en el login, Ctrl+Alt+R). Borra los
+  usuarios del negocio y deja la instalación pidiendo la cuenta inicial otra vez.
+  Es para una instalación todavía virgen —recién puesta o mal configurada—, no
+  para cualquier momento: **se niega si hay facturas o cuadres**, porque las
+  facturas referencian a quien las emitió y quedarían sin emisor. Productos y
+  clientes no se tocan. Pide el código, después escribir REINICIAR y después dos
+  confirmaciones.
+
+### Corregido
+
+- **El botón de salir mostraba un cuadrado vacío.** Usaba el carácter `⏻`
+  (U+23FB), que no está ni en Segoe UI ni en Segoe MDL2 Assets —solo en Segoe UI
+  Symbol, y WPF no siempre llega hasta ahí. Ahora usa el glifo PowerButton de
+  Segoe MDL2 Assets, la misma familia que el resto de los íconos del sidebar.
+
+### Notas de actualización
+
+- La base se pone al día sola al abrir: la cuenta de rescate se siembra en el
+  arranque y es idempotente (si ya está, no se le pisa la contraseña a quien se
+  la haya cambiado). Si el usuario de MySQL no puede insertar, **la app abre
+  igual** y queda el aviso en el log; para hacerlo a mano está
+  `scripts/db/006_rol_y_usuario_programador.sql`.
 
 ## [1.2.0] — 2026-08-16 · Comisión del vendedor y el respaldo arreglado
 

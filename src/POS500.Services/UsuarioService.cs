@@ -1,4 +1,4 @@
-using POS500.Common;
+﻿using POS500.Common;
 using POS500.Data;
 using POS500.Models;
 
@@ -36,14 +36,51 @@ public class UsuarioService
                 "Solo el Administrador puede gestionar usuarios.");
     }
 
+    /// <summary>
+    /// BLINDAJE DEL PROGRAMADOR (006, 2026-10-01): ningún Admin puede tocar una
+    /// cuenta de rescate del desarrollador — ni editarla, ni desactivarla, ni
+    /// restablecerle la contraseña, ni verla. Solo otro Programador.
+    ///
+    /// El mensaje dice "no existe" a propósito: para un Admin esa cuenta no
+    /// aparece en la lista, así que enterarse de que existe por un mensaje de
+    /// error sería contarle de más.
+    /// </summary>
+    private async Task ExigirPuedeTocarAsync(long usuarioId, CancellationToken ct)
+    {
+        if (SesionActual.EsProgramador)
+            return;
+        if (await _usuarios.EsProgramadorAsync(usuarioId, ct))
+            throw new InvalidOperationException("El usuario no existe.");
+    }
+
+    /// <summary>Solo un Programador puede otorgar el rol Programador (006).</summary>
+    private async Task ExigirPuedeAsignarRolAsync(int rolId, CancellationToken ct)
+    {
+        if (SesionActual.EsProgramador)
+            return;
+        var roles = await _usuarios.ObtenerRolesAsync(ct);
+        if (roles.Any(r => r.Id == rolId && r.Nombre == Roles.Programador))
+            throw new InvalidOperationException(
+                "El rol Programador solo lo puede asignar otro Programador.");
+    }
+
     public Task<List<Usuario>> ObtenerTodosAsync(CancellationToken ct = default)
     {
         ExigirAdmin();
-        return _usuarios.ObtenerTodosAsync(ct);
+        return _usuarios.ObtenerTodosAsync(SesionActual.EsProgramador, ct);
     }
 
-    public Task<List<Rol>> ObtenerRolesAsync(CancellationToken ct = default) =>
-        _usuarios.ObtenerRolesAsync(ct);
+    /// <summary>
+    /// Roles para el desplegable. El Programador no se le ofrece a nadie más
+    /// (006): si no está en la lista, un Admin no puede asignarlo por accidente.
+    /// </summary>
+    public async Task<List<Rol>> ObtenerRolesAsync(CancellationToken ct = default)
+    {
+        var roles = await _usuarios.ObtenerRolesAsync(ct);
+        return SesionActual.EsProgramador
+            ? roles
+            : [.. roles.Where(r => r.Nombre != Roles.Programador)];
+    }
 
     public Task<List<Permiso>> ObtenerCatalogoPermisosAsync(CancellationToken ct = default) =>
         _usuarios.ObtenerCatalogoPermisosAsync(ct);
@@ -65,6 +102,7 @@ public class UsuarioService
         ExigirAdmin();
         ValidarDatos(username, nombre);
         ValidarPassword(password);
+        await ExigirPuedeAsignarRolAsync(rolId, ct);
 
         if (await _usuarios.ExisteUsernameAsync(username.Trim(), null, ct))
             throw new ArgumentException($"Ya existe un usuario con el nombre \"{username.Trim()}\".");
@@ -88,6 +126,8 @@ public class UsuarioService
     {
         ExigirAdmin();
         ValidarDatos(username, nombre);
+        await ExigirPuedeTocarAsync(id, ct);
+        await ExigirPuedeAsignarRolAsync(rolId, ct);
 
         var anterior = await _usuarios.ObtenerPorIdAsync(id, ct)
             ?? throw new InvalidOperationException("El usuario no existe.");
@@ -124,6 +164,7 @@ public class UsuarioService
     {
         ExigirAdmin();
         ValidarPassword(passwordNueva);
+        await ExigirPuedeTocarAsync(usuarioId, ct);
 
         var usuario = await _usuarios.ObtenerPorIdAsync(usuarioId, ct)
             ?? throw new InvalidOperationException("El usuario no existe.");
@@ -143,6 +184,7 @@ public class UsuarioService
         CancellationToken ct = default)
     {
         ExigirAdmin();
+        await ExigirPuedeTocarAsync(usuarioId, ct);
 
         var usuario = await _usuarios.ObtenerPorIdAsync(usuarioId, ct)
             ?? throw new InvalidOperationException("El usuario no existe.");
