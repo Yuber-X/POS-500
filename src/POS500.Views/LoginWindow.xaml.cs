@@ -19,6 +19,7 @@ public partial class LoginWindow : Window
         _vm = vm;
         _rescate = rescate;
         DataContext = vm;
+        EtiquetaVersion.Text = POS500.Common.AppInfo.VersionParaMostrar;
 
         // Ctrl+Alt+R abre el rescate del desarrollador (006). No hay botón que
         // lleve hasta ahí: el cliente no tiene por qué encontrarlo de casualidad,

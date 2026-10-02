@@ -16,6 +16,11 @@
 #define AppEditor "Yuber Santana"
 #define AppExe "POS500.App.exe"
 #define AppTelefono "849-438-0242"
+; Mismo nombre que POS500.Common.AppInfo.MutexInstancia. Si la app está abierta,
+; el asistente ni empieza: Windows no puede reemplazar archivos en uso y la
+; instalación quedaría a medias diciendo que terminó bien (pasó en FAControl el
+; 2026-09-05).
+#define AppMutexNombre "Global\POS500.App.Instancia"
 
 ; --- Prerequisitos: nombre esperado de cada instalador ---
 #define DirPrereq "prerequisitos"
@@ -39,6 +44,7 @@ AppName={#AppNombre}
 AppVersion={#AppVersion}
 AppPublisher={#AppEditor}
 AppSupportPhone={#AppTelefono}
+AppMutex={#AppMutexNombre}
 DefaultDirName={autopf}\{#AppNombre}
 DefaultGroupName={#AppNombre}
 OutputDir=Output

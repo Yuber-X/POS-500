@@ -21,6 +21,17 @@ public partial class App : Application
     private ServiceProvider _servicios = null!;
 
     /// <summary>
+    /// La señal de "POS-500 está abierto" que mira el actualizador (ver
+    /// <see cref="POS500.Common.AppInfo.MutexInstancia"/>).
+    ///
+    /// NO se libera nunca a mano: el sistema operativo lo suelta al terminar el
+    /// proceso, incluso si la aplicación se cae. Un mutex que quedara tomado
+    /// tras un cierre sucio haría imposible actualizar hasta reiniciar.
+    /// </summary>
+    private static readonly System.Threading.Mutex InstanciaAbierta =
+        new(initiallyOwned: false, name: POS500.Common.AppInfo.MutexInstancia);
+
+    /// <summary>
     /// Red de seguridad: cualquier error que nadie haya atrapado se registra y
     /// se le muestra al usuario, en vez de cerrar la aplicación de golpe.
     ///

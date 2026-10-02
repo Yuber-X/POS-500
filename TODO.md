@@ -158,5 +158,6 @@ mejoró después.
 - [x] Impresión: elegir impresora, ver su estado, prueba, abrir la cola y aviso cuando el ticket queda atascado (sección G de la spec, que estaba sin pantalla)
 - [x] El ticket respeta el tamaño de papel configurado (80 mm / Carta)
 - [x] Pruebas de integración corridas con MySQL encendido: 148 en verde (78 de servicios + 70 de datos), incluida la entrada real de `Yu` y el blindaje contra un Admin
-- [ ] Regenerar `publish\` y el instalador 1.3.0 cuando Yuber lo pida
+- [x] Actualizador 1.3.0 compilado (60 MB) y entregado en `Claude Save\docs\Done\POS500\Finish`
+- [ ] Compilar el instalador COMPLETO 1.3.0 (845 MB con MySQL) cuando haga falta para una PC nueva
 - [ ] Al instalar en cada cliente: entrar como `Yu`, cambiarle la contraseña y anotarla en el MD privado

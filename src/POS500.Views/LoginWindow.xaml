@@ -1,4 +1,4 @@
-<Window x:Class="POS500.Views.LoginWindow"
+﻿<Window x:Class="POS500.Views.LoginWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="POS-500 — Iniciar sesión"
@@ -22,7 +22,11 @@
         <TextBlock Text="POS-500" Style="{DynamicResource Texto.Titulo1}"
                    HorizontalAlignment="Center" />
         <TextBlock Text="Punto de venta" Style="{DynamicResource Texto.Caption}"
-                   HorizontalAlignment="Center" Margin="0,4,0,24" />
+                   HorizontalAlignment="Center" Margin="0,4,0,0" />
+        <!-- La versión, a la vista. Es lo que mira el cliente para confirmar
+             que la actualización entró, sin tener que abrir nada. -->
+        <TextBlock x:Name="EtiquetaVersion" Style="{DynamicResource Texto.Caption}"
+                   HorizontalAlignment="Center" Margin="0,2,0,24" />
 
         <!-- Título contextual (login vs primer arranque) -->
         <TextBlock x:Name="TituloContexto" Text="Inicia sesión para continuar"
