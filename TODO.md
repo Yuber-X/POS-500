@@ -161,3 +161,9 @@ mejoró después.
 - [x] Actualizador 1.3.0 compilado (60 MB) y entregado en `Claude Save\docs\Done\POS500\Finish`
 - [ ] Compilar el instalador COMPLETO 1.3.0 (845 MB con MySQL) cuando haga falta para una PC nueva
 - [ ] Al instalar en cada cliente: entrar como `Yu`, cambiarle la contraseña y anotarla en el MD privado
+
+## v1.3.1 — El actualizador se frena si la app está abierta (2026-10-03)
+- [x] Guardia por PROCESO (WMI) antes de copiar nada, en el actualizador y en el instalador
+- [x] Probado: con la app cerrada deja pasar sin mostrar nada; detecta un proceso vivo y no inventa uno que no existe
+- [x] Entregado `POS500_Update_v1.3.1_2026-10-03.exe`; el 1.3.0 defectuoso se movió a `Done\POS500\Old`
+- [ ] Rehacer el instalador completo 1.3.1 (845 MB) cuando haga falta para una PC nueva

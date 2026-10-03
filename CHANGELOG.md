@@ -2,6 +2,30 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [1.3.1] — 2026-10-03 · La actualización se frena si POS-500 está abierto
+
+La aplicación es **idéntica a la 1.3.0**: lo que cambia es el instalador.
+
+### Corregido
+
+- **"DeleteFile falló; código 5. Acceso denegado"** al actualizar (reportado por
+  el cliente el 2026-10-03, sobre `BCrypt-Net-Next.dll`). Pasaba porque POS-500
+  estaba abierto: un DLL cargado en un proceso vivo no se puede borrar, y
+  Windows devuelve *acceso denegado* —no "archivo en uso"—, así que el mensaje
+  ni siquiera deja claro qué está pasando.
+
+  La defensa que debía evitarlo (`AppMutex`) **no podía funcionar en esta
+  actualización**: el mutex lo crea la aplicación y solo desde la 1.3.0. Al
+  actualizar desde la 1.2.0 —que es lo que tenía el cliente— no hay ningún
+  mutex que mirar, así que el asistente arrancaba creyendo que no había nada
+  abierto y reventaba a mitad de la copia.
+
+  Ahora, **antes de tocar un solo archivo**, el instalador pregunta por el
+  PROCESO (vía WMI, que no depende de la versión instalada ni del idioma de
+  Windows) y, si está corriendo, se para con un mensaje que dice qué hacer —
+  incluido revisar si quedó abierto en otra sesión de Windows— y un botón de
+  Reintentar. Vale para el actualizador y para el instalador completo.
+
 ## [1.3.0] — 2026-10-01 · Rescate del desarrollador e impresión
 
 Dos reportes del mismo día: un cliente olvidó la contraseña del Admin y quedó

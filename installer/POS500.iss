@@ -12,7 +12,7 @@
 ; =============================================================
 
 #define AppNombre "POS-500"
-#define AppVersion "1.3.0"
+#define AppVersion "1.3.1"
 #define AppEditor "Yuber Santana"
 #define AppExe "POS500.App.exe"
 #define AppTelefono "849-438-0242"
@@ -151,6 +151,69 @@ Filename: "{app}\{#AppExe}"; Description: "Abrir {#AppNombre} ahora"; \
 Type: filesandordirs; Name: "{app}\logs"
 
 [Code]
+
+{ ------------------------------------------------------------------
+  ¿Está POS-500 abierto AHORA MISMO?
+
+  POR QUÉ NO ALCANZA CON AppMutex. El mutex lo crea la aplicación, y solo
+  desde la 1.3.0. Al actualizar una instalación ANTERIOR —que es justo lo que
+  hace esta actualización— no hay ningún mutex que mirar: el asistente arranca
+  creyendo que no hay nada abierto, llega a reemplazar los archivos y ahí
+  revienta.
+
+  Eso le pasó al cliente el 2026-10-03: "DeleteFile falló; código 5. Acceso
+  denegado" sobre BCrypt-Net-Next.dll. Un DLL cargado en un proceso vivo NO se
+  puede borrar, y Windows devuelve justamente ACCESO DENEGADO —no "archivo en
+  uso"—, así que el mensaje ni siquiera deja claro qué pasa.
+
+  Mirar el PROCESO funciona con cualquier versión instalada, vieja o nueva.
+  ------------------------------------------------------------------ }
+function ProcesoCorriendo(const Exe: String): Boolean;
+var
+  Localizador, Servicio, Procesos: Variant;
+begin
+  { WMI y no `tasklist`: no abre una consola que parpadee delante del cliente
+    y no depende del idioma de Windows. Si WMI fallara, se asume que no está
+    corriendo —fallar hacia el lado permisivo— y quedan las otras defensas:
+    el mutex (desde la 1.3.0) y el Restart Manager.
+
+    Las tres variables son obligatorias: el Pascal de Inno no deja encadenar
+    llamadas COM sobre el resultado de una función (`CreateOleObject(...).
+    ConnectServer(...)` no compila). }
+  Result := False;
+  try
+    Localizador := CreateOleObject('WbemScripting.SWbemLocator');
+    Servicio := Localizador.ConnectServer('.', 'root\CIMV2');
+    Procesos := Servicio.ExecQuery('SELECT Name FROM Win32_Process WHERE Name = "' + Exe + '"');
+    Result := Procesos.Count > 0;
+  except
+  end;
+end;
+
+{ Insiste hasta que lo cierren. Devuelve False solo si el usuario cancela. }
+function ExigirAplicacionCerrada(): Boolean;
+begin
+  Result := True;
+  while ProcesoCorriendo('{#AppExe}') do
+  begin
+    if MsgBox('{#AppNombre} está ABIERTO en este equipo.' + #13#10 + #13#10 +
+              'Windows no puede reemplazar los archivos de un programa que está ' +
+              'corriendo, así que hay que cerrarlo antes de seguir.' + #13#10 + #13#10 +
+              'Qué hacer:' + #13#10 +
+              '  1. Cierre {#AppNombre} por completo.' + #13#10 +
+              '  2. Revise que no haya quedado abierto en OTRA sesión de Windows ' +
+              '(si hay más de un usuario con sesión iniciada).' + #13#10 +
+              '  3. Pulse Reintentar.' + #13#10 + #13#10 +
+              'Si no aparece ninguna ventana de {#AppNombre}, reinicie el equipo y ' +
+              'vuelva a ejecutar esta actualización.',
+              mbError, MB_RETRYCANCEL) = IDCANCEL then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+end;
+
 { ---------------------------------------------------------------
   POS-500 necesita MySQL. Antes de instalar comprobamos que exista
   el servicio; si no está, avisamos con el enlace de descarga en vez
@@ -189,7 +252,12 @@ function InitializeSetup(): Boolean;
 var
   Respuesta: Integer;
 begin
-  Result := True;
+  { Si se está reinstalando encima, los archivos en uso dan el mismo
+    "DeleteFile falló; código 5" que sufrió el cliente con el actualizador. }
+  Result := ExigirAplicacionCerrada();
+  if not Result then
+    Exit;
+
   if not ServicioMySqlInstalado() then
   begin
     Respuesta := MsgBox(
