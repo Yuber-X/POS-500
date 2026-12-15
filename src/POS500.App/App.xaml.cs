@@ -199,7 +199,7 @@ public partial class App : Application
 
         // Cuadre: el cierre SIEMPRE se previsualiza antes de imprimir
         var cuadre = _servicios.GetRequiredService<CuadreViewModel>();
-        cuadre.ImpresionSolicitada += (cierre, tamano) => MostrarCierre(cierre, tamano);
+        cuadre.ImpresionSolicitada += (cierre, productos, tamano) => MostrarCierre(cierre, productos, tamano);
 
         // Comprobantes: reimprimir usa el MISMO ticket que la venta original
         var comprobantes = _servicios.GetRequiredService<ComprobantesViewModel>();
@@ -330,13 +330,14 @@ public partial class App : Application
     /// venta, el cierre SIEMPRE se muestra antes de imprimir (pedido de Yuber)
     /// y respeta el tamaño de papel elegido (80mm o carta).
     /// </summary>
-    private void MostrarCierre(POS500.Models.CuadreGeneral cierre, POS500.Models.TamanoImpresion tamano)
+    private void MostrarCierre(POS500.Models.CuadreGeneral cierre,
+        IReadOnlyList<POS500.Models.ProductoRanking> productos, POS500.Models.TamanoImpresion tamano)
     {
         try
         {
             var negocio = _servicios.GetRequiredService<ConfiguracionNegocioService>().Actual;
             var visual = POS500.Printing.CierreVisualFactory.Crear(
-                cierre, negocio, POS500.Common.SesionActual.Nombre, tamano);
+                cierre, negocio, POS500.Common.SesionActual.Nombre, tamano, productos);
 
             new VistaPreviaWindow(visual,
                 $"Cierre de caja — {cierre.Fecha:dd/MM/yyyy}",

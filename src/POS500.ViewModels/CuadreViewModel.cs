@@ -44,8 +44,8 @@ public partial class CuadreViewModel : ObservableObject, IPaginaAsincrona
     /// <summary>De acá sale el % de comisión del vendedor: es del negocio.</summary>
     private readonly ConfiguracionNegocioService _config;
 
-    /// <summary>La App abre la vista previa imprimible del cierre.</summary>
-    public event Action<CuadreGeneral, TamanoImpresion>? ImpresionSolicitada;
+    /// <summary>La App abre la vista previa imprimible del cierre (con los productos vendidos del día).</summary>
+    public event Action<CuadreGeneral, IReadOnlyList<ProductoRanking>, TamanoImpresion>? ImpresionSolicitada;
 
     public CuadreViewModel(CuadreService cuadres, IDialogService dialogos, AjustesLocales ajustes,
         ConfiguracionNegocioService config)
@@ -66,6 +66,8 @@ public partial class CuadreViewModel : ObservableObject, IPaginaAsincrona
 
     public ObservableCollection<Opcion<long>> Cajeros { get; } = [];
     public ObservableCollection<CuadreCajeroFila> Desglose { get; } = [];
+    /// <summary>Productos vendidos del día (sección tipo POS-400), para ver en pantalla e imprimir.</summary>
+    public ObservableCollection<ProductoRanking> ProductosVendidos { get; } = [];
     public IReadOnlyList<Opcion<TamanoImpresion>> Tamanos { get; }
 
     [ObservableProperty] private Opcion<long>? _cajeroSeleccionado;
@@ -154,6 +156,7 @@ public partial class CuadreViewModel : ObservableObject, IPaginaAsincrona
         {
             Ocupado = true;
             Desglose.Clear();
+            ProductosVendidos.Clear();
 
             if (EsGeneral)
             {
@@ -210,6 +213,13 @@ public partial class CuadreViewModel : ObservableObject, IPaginaAsincrona
                         ? "Sin ventas registradas en este día."
                         : string.Empty;
             }
+
+            // Productos vendidos del día (sección tipo POS-400): mismo alcance
+            // que el cuadre mostrado — general (todos) o el cajero elegido.
+            var productos = await _cuadres.ProductosVendidosAsync(
+                EsGeneral ? null : seleccion, DateOnly.FromDateTime(Fecha));
+            foreach (var p in productos)
+                ProductosVendidos.Add(p);
         }
         catch (Exception ex)
         {
@@ -282,22 +292,26 @@ public partial class CuadreViewModel : ObservableObject, IPaginaAsincrona
             Ocupado = true;
             CuadreGeneral cierre;
 
+            long? alcance;
             if (EsGeneral)
             {
                 cierre = await _cuadres.CalcularGeneralAsync(fecha);
+                alcance = null;
             }
             else
             {
                 // Un cajero suelto se imprime con el mismo formato, con una sola sección
-                var cuadre = await _cuadres.CalcularAsync(
-                    CajeroSeleccionado?.Valor ?? SesionActual.Id, fecha);
+                var idCajero = CajeroSeleccionado?.Valor ?? SesionActual.Id;
+                var cuadre = await _cuadres.CalcularAsync(idCajero, fecha);
                 cierre = new CuadreGeneral(fecha, [cuadre],
                     cuadre.TotalFacturas, cuadre.TotalVendido, cuadre.TotalEfectivo,
                     cuadre.TotalTarjeta, cuadre.TotalTransferencia, cuadre.TotalMixto,
                     cuadre.FacturasAnuladas, cuadre.MontoAnulado);
+                alcance = idCajero;
             }
 
-            ImpresionSolicitada?.Invoke(cierre, TamanoSeleccionado.Valor);
+            var productos = await _cuadres.ProductosVendidosAsync(alcance, fecha);
+            ImpresionSolicitada?.Invoke(cierre, productos, TamanoSeleccionado.Valor);
         }
         catch (Exception ex)
         {

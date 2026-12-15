@@ -54,6 +54,31 @@ public class CuadreService
     }
 
     /// <summary>
+    /// Productos vendidos en el día (sección "PRODUCTOS VENDIDOS" del cuadre,
+    /// tipo POS-400). usuarioId null = todos (exige 'cuadre_todos'); con valor,
+    /// los de ese cajero (un Cajero solo puede pedir los suyos).
+    /// </summary>
+    public Task<List<ProductoRanking>> ProductosVendidosAsync(
+        long? usuarioId, DateOnly fecha, CancellationToken ct = default)
+    {
+        if (usuarioId is null)
+        {
+            if (!PuedeVerTodos)
+                throw new InvalidOperationException(
+                    "Solo un Supervisor o Administrador puede ver los productos vendidos de todos los cajeros.");
+        }
+        else
+        {
+            if (!SesionActual.TienePermiso("cuadre"))
+                throw new InvalidOperationException("No tienes permiso para ver el cuadre de caja.");
+            if (!PuedeVerTodos && usuarioId != SesionActual.Id)
+                throw new InvalidOperationException("Solo puedes ver los productos que vendiste en tu propio turno.");
+        }
+
+        return _cuadres.ProductosVendidosAsync(fecha, usuarioId, ct);
+    }
+
+    /// <summary>
     /// Cierra de una vez los turnos pendientes del día (botón del cuadre general
     /// y cierre automático). Los ya cerrados se saltan: nunca se duplica.
     /// Devuelve cuántos se cerraron.

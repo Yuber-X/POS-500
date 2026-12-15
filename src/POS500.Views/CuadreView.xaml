@@ -184,6 +184,33 @@
         </StackPanel>
       </Border>
 
+      <!-- Productos vendidos del día (como el cuadre del POS-400) -->
+      <Border Style="{DynamicResource Card}" Padding="0" Margin="0,0,0,16">
+        <StackPanel>
+          <TextBlock Text="Productos vendidos del día" Style="{DynamicResource Texto.Titulo3}"
+                     Margin="24,20,24,10" />
+          <DataGrid Style="{DynamicResource Tabla}" ItemsSource="{Binding ProductosVendidos}" MaxHeight="320">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Producto" Binding="{Binding Nombre}" Width="*" MinWidth="180"
+                                  HeaderStyle="{StaticResource Tabla.Encabezado.Izquierda}" />
+              <DataGridTextColumn Header="Cantidad" Binding="{Binding Unidades}" Width="120">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="HorizontalAlignment" Value="Center" />
+                  </Style>
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+              <DataGridTextColumn Header="Total"
+                                  Binding="{Binding Total, Converter={StaticResource Money}}" Width="150">
+                <DataGridTextColumn.ElementStyle>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource Texto.Monto}" />
+                </DataGridTextColumn.ElementStyle>
+              </DataGridTextColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+        </StackPanel>
+      </Border>
+
       <TextBlock Text="{Binding MensajeEstado}" Style="{DynamicResource Texto.Caption}"
                  TextWrapping="Wrap" Margin="4,0,0,0" />
 

@@ -189,4 +189,40 @@ public class CuadreRepository
             lista.Add((reader.GetInt64("id"), reader.GetString("nombre_completo")));
         return lista;
     }
+
+    /// <summary>
+    /// Productos vendidos en el día de negocio (como el "PRODUCTOS VENDIDOS" del
+    /// cuadre del POS-400). usuarioId null = todos los cajeros; con valor, solo
+    /// los de ese cajero. Las facturas anuladas no cuentan. Totales en SQL (DECIMAL).
+    /// </summary>
+    public async Task<List<ProductoRanking>> ProductosVendidosAsync(
+        DateOnly fecha, long? usuarioId, CancellationToken ct = default)
+    {
+        using var conexion = await _factory.AbrirAsync(ct);
+        using var cmd = conexion.CreateCommand();
+        cmd.CommandText = $"""
+            SELECT p.nombre,
+                   COALESCE(SUM(d.cantidad), 0)   AS unidades,
+                   COALESCE(SUM(d.subtotal), 0.00) AS total
+            FROM {DbNames.Detalle} d
+            JOIN {DbNames.Factura} f ON f.id = d.factura_id
+            JOIN {DbNames.Producto} p ON p.id = d.producto_id
+            WHERE f.estado = 'emitida'
+              AND DATE(DATE_SUB(f.fecha_emision, INTERVAL 4 HOUR)) = @fecha
+              AND (@usuarioId IS NULL OR f.usuario_id = @usuarioId)
+            GROUP BY d.producto_id, p.nombre
+            ORDER BY unidades DESC, p.nombre;
+            """;
+        cmd.Parameters.AddWithValue("@fecha", fecha.ToDateTime(TimeOnly.MinValue));
+        cmd.Parameters.AddWithValue("@usuarioId", (object?)usuarioId ?? DBNull.Value);
+
+        var lista = new List<ProductoRanking>();
+        using var reader = await cmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+            lista.Add(new ProductoRanking(
+                reader.GetString("nombre"),
+                Convert.ToInt32(reader["unidades"]),
+                reader.GetDecimal("total")));
+        return lista;
+    }
 }

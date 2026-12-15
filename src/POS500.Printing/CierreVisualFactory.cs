@@ -19,9 +19,14 @@ public static class CierreVisualFactory
     private static readonly CultureInfo CulturaDo = CultureInfo.GetCultureInfo("es-DO");
     private static readonly FontFamily Mono = new("Consolas");
 
-    /// <summary>Cierre GENERAL: desglose de cada cajero + totales del negocio.</summary>
+    /// <summary>
+    /// Cierre GENERAL: desglose de cada cajero + totales del negocio. Si se pasan
+    /// <paramref name="productosVendidos"/>, se imprime la sección "PRODUCTOS
+    /// VENDIDOS" del día (como el cuadre del POS-400).
+    /// </summary>
     public static FrameworkElement Crear(CuadreGeneral cierre, ConfiguracionNegocio negocio,
-        string generadoPor, TamanoImpresion tamano)
+        string generadoPor, TamanoImpresion tamano,
+        IReadOnlyList<ProductoRanking>? productosVendidos = null)
     {
         var ancho = tamano == TamanoImpresion.Carta ? AnchoCarta : Ancho80mm;
         var grande = tamano == TamanoImpresion.Carta;
@@ -51,6 +56,16 @@ public static class CierreVisualFactory
         if (cierre.PorCajero.Count == 0)
             panel.Children.Add(Texto("Sin ventas registradas en este día.", ancho, grande,
                 TextAlignment.Center, FontWeights.Normal));
+
+        // --- Productos vendidos del día (como el POS-400) ---
+        if (productosVendidos is { Count: > 0 })
+        {
+            panel.Children.Add(Titulo("PRODUCTOS VENDIDOS", ancho, grande));
+            foreach (var p in productosVendidos)
+                panel.Children.Add(Fila($"{p.Nombre} x{p.Unidades}",
+                    Moneda(p.Total, negocio), ancho, grande));
+            panel.Children.Add(Separador(ancho, grande));
+        }
 
         // --- Totales del negocio ---
         panel.Children.Add(Titulo("TOTAL DEL DÍA", ancho, grande));
