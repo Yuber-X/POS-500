@@ -31,6 +31,37 @@ Es una **mejora/promoción nueva**, adicional al backlog contratado de
 | Qué es "Claude Duet" | Es **Claude Code** (no existe producto "Duet"). Es herramienta **de desarrollador de Yuber**, no del cliente final. **No se instala en la PC del cliente.** |
 | Modelo de integración | **API en la app** (Anthropic Messages API con *tool-use*). No Claude Code CLI, no agente con shell. |
 | Primer paso | Este documento de diseño, antes de código. |
+| Modelo de clave/negocio | **(A)** Yuber coloca la API key él mismo por **AnyDesk**. |
+| Modelo de Claude por defecto | **Sonnet 5.5**. Selector de modelo con mini-descripción; habilitado al colocar y activar la key. Va en **Configuración** (Admin). |
+
+### Flujo de "Aumentar inteligencia" (definido por Yuber, 2026-12-15)
+
+Cuando el cliente pulsa **"Aumentar inteligencia"**:
+1. El bot muestra un mensaje explicando los **planes de suscripción de Claude** y
+   el recomendado para POS-500.
+2. Se le lleva a la página de planes de Claude.
+3. **Se dispara un correo pre-diseñado a Yuber**: *"El cliente posiblemente está
+   pensando comprar suscripción; tómate el tiempo de escribirle para agregarle la
+   API key."* Así Yuber sabe que debe entrar por AnyDesk a colocar la clave.
+4. Yuber coloca la key en **Configuración** por AnyDesk. Al activarse, se habilita
+   el chat con Claude y el **selector de modelo** (default Sonnet 5.5; cada opción
+   con su mini-nota: *Opus 5.5 — "Para trabajos pesados"*, etc., en letra pequeña
+   pero legible).
+
+> ⚠ **OJO técnico a resolver (Yuber decide la redacción):** el plan **$20/mes es
+> Claude Pro de claude.ai (el chat)**, y **no entrega API key**. La integración
+> en la app usa una **API key de console.anthropic.com**, que se paga por consumo
+> (créditos), no por ese plan de $20. Es decir: el mensaje al cliente puede
+> recomendar "el plan de $20" como gancho, pero la clave que vos colocás sale de
+> la consola de API, con su propio costo. Lo dejé como **texto editable** (no
+> cableado) para que ajustes la redacción sin recompilar. Conviene decidir si el
+> cliente paga su consumo de API o si lo cubrís vos dentro de una tarifa.
+
+### Correo a Yuber
+
+El disparo del correo reusa el patrón de `EmailService` que ya existe en POS-500.
+Destinatario: Yuber. Asunto/cuerpo pre-diseñados. Se envía al pulsar el botón
+(una sola vez por activación pendiente, para no spamear).
 
 ---
 

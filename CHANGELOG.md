@@ -2,6 +2,35 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hora de República Dominicana.
 
+## [Sin publicar] — Último update (pendiente de prueba de Yuber)
+
+> Rama `feature/backlog-precio-costo-y-asistente-ia`. Commiteado local, SIN push.
+
+### Agregado — Precio de costo del producto (backlog contratado)
+
+- El producto ahora guarda el **costo "a como llega"** (`precio_costo`, opcional)
+  aparte del **precio de venta** (la columna `precio` de siempre, intacta: la
+  venta, el ticket y el histórico no cambian).
+- Formulario con los dos precios y la **ganancia/pérdida por unidad en vivo**.
+- Columna "Costo" en la lista de productos. `MargenUnitario` en el modelo.
+- Migración `007_precio_costo.sql` (+ rollback) idempotente y `001` para bases
+  nuevas. `VerificadorBaseDatos` agrega la columna en instalaciones existentes
+  al actualizar (si no, el primer SELECT tumbaría el arranque de un cliente viejo).
+- 4 pruebas nuevas (82 en verde).
+
+### Agregado — Cuadre: productos vendidos del día (backlog contratado, tipo POS-400)
+
+- El cierre ya mostraba el desglose por cajero; faltaba la sección **"PRODUCTOS
+  VENDIDOS"** del POS-400. Ahora se ven en pantalla (tabla nueva en el Cuadre) y
+  se imprimen en el cierre, con el mismo alcance (general = todos los cajeros, o
+  el cajero elegido). Respeta el RBAC: un Cajero solo ve lo suyo.
+
+### Diseño (sin código aún) — Asistente IA "Aumentar inteligencia"
+
+- `docs/ASISTENTE-IA.md`: capa opcional/online con la Anthropic API (tool-use),
+  RBAC heredado de los Services, clave por AnyDesk, default Sonnet 5.5.
+- `docs/personaje/`: personaje pixel-art de Claude ("Chispa") + preview HTML.
+
 ## [1.3.1] — 2026-10-03 · La actualización se frena si POS-500 está abierto
 
 La aplicación es **idéntica a la 1.3.0**: lo que cambia es el instalador.

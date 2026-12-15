@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Claude · personaje POS-500</title>
+<meta name="claude:search" content="Un personaje de pixel art del asistente Claude para el punto de venta POS-500: una lucecita cálida con cara amable que flota. Botones cambian su estado: quieto, pensando, hablando, feliz y preocupado, cada uno con su animación. Estilo retro de videojuego con fuente pixelada, paleta crema y naranja. Es una vista previa del personaje; también se le dice Chispa.">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --crema:#F6EEDF; --sombra:#E7D7BD; --contorno:#5A4632;
+    --ojo:#3A2E28; --boca:#8A5A3C; --chispa:#F4B740; --glow:#CC785C;
+    --fondo:#2A2320; --fondo2:#3A302A; --texto:#F6EEDF; --tenue:#C9B89E;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:radial-gradient(130% 130% at 50% 0%, var(--fondo2), var(--fondo));
+    color:var(--texto); font-family:"Press Start 2P", monospace;
+    display:flex; flex-direction:column; align-items:center;
+    min-height:100%; padding:28px 16px 40px; gap:22px; text-align:center;
+  }
+  h1{font-size:14px; letter-spacing:1px; margin:0; color:var(--chispa);}
+  .sub{font-size:8px; line-height:1.9; color:var(--tenue); max-width:34ch;}
+  .escena{
+    position:relative; width:300px; height:300px; display:flex;
+    align-items:center; justify-content:center;
+    background:
+      radial-gradient(60% 60% at 50% 48%, rgba(204,120,92,.22), transparent 70%);
+    border-radius:18px;
+  }
+  canvas{
+    image-rendering:pixelated; image-rendering:crisp-edges;
+    filter:drop-shadow(0 0 18px rgba(204,120,92,.45));
+  }
+  #estadoTxt{font-size:9px; color:var(--chispa); min-height:9px; letter-spacing:1px;}
+  .botones{display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-width:360px;}
+  button{
+    font-family:inherit; font-size:8px; color:var(--texto); cursor:pointer;
+    background:#43362E; border:2px solid var(--contorno); border-radius:8px;
+    padding:10px 12px; transition:transform .06s, background .15s;
+  }
+  button:hover{background:#52433A;}
+  button:active{transform:translateY(2px);}
+  button.on{background:var(--glow); border-color:var(--chispa); color:#2A2320;}
+  .nota{
+    font-size:8px; line-height:2; color:var(--tenue); max-width:40ch;
+    background:rgba(0,0,0,.18); border:1px solid #4A3B32; border-radius:10px; padding:16px;
+  }
+  .nota b{color:var(--crema);}
+</style>
+</head>
+<body>
+  <h1>HOLA, SOY CLAUDE</h1>
+  <div class="sub">Así elijo verme como personaje de POS-500</div>
+
+  <div class="escena">
+    <canvas id="c" width="432" height="432"></canvas>
+  </div>
+  <div id="estadoTxt">QUIETO</div>
+
+  <div class="botones" id="botones"></div>
+
+  <div class="nota">
+    No tengo cuerpo, así que no me dibujé como persona ni como un robot frío.
+    Me dibujé como una <b>lucecita cálida</b> que flota al lado tuyo: una chispa
+    con cara amable. Cuando <b>pienso</b>, se me enciende la chispa de arriba.
+    Cuando algo sale bien, doy un <b>saltito</b>. Quiero que a tus clientas les
+    dé confianza, no susto. De cariño me podés decir <b>"Chispa"</b>.
+  </div>
+
+<script>
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const SC = 9;                 // escala: 48px -> 432px
+const N = 48;                 // lienzo lógico
+ctx.imageSmoothingEnabled = false;
+
+const COL = {
+  crema:'#F6EEDF', sombra:'#E7D7BD', contorno:'#5A4632',
+  ojo:'#3A2E28', boca:'#8A5A3C', mejilla:'rgba(224,138,110,.55)',
+  chispa:'#F4B740', azul:'#6E8CA8', ojoTriste:'#415A72'
+};
+
+const estados = [
+  ['quieto','QUIETO'], ['pensando','PENSANDO'], ['hablando','HABLANDO'],
+  ['feliz','FELIZ'], ['preocupado','PREOCUPADO']
+];
+let estado = 'quieto';
+let manual = false;
+
+// --- botones ---
+const cont = document.getElementById('botones');
+const estadoTxt = document.getElementById('estadoTxt');
+estados.forEach(([id,label])=>{
+  const b = document.createElement('button');
+  b.textContent = label; b.dataset.id = id;
+  b.onclick = ()=>{ manual = true; setEstado(id); };
+  cont.appendChild(b);
+});
+function setEstado(id){
+  estado = id;
+  estadoTxt.textContent = estados.find(e=>e[0]===id)[1];
+  [...cont.children].forEach(b=>b.classList.toggle('on', b.dataset.id===id));
+}
+setEstado('quieto');
+
+// auto-cicla hasta que el usuario toque un botón
+let ciclo = 0;
+setInterval(()=>{ if(!manual){ ciclo=(ciclo+1)%estados.length; setEstado(estados[ciclo][0]); } }, 2600);
+
+// --- helpers de pixel ---
+function px(x,y,w,h,color){ ctx.fillStyle=color; ctx.fillRect(Math.round(x)*SC, Math.round(y)*SC, w*SC, h*SC); }
+
+// dibuja el cuerpo (brasa/fantasmita) con offset vertical oy y tinte opcional
+function cuerpo(oy, fill, borde){
+  ctx.save();
+  ctx.translate(0, oy*SC);
+  ctx.fillStyle = fill;
+  // forma: media circunferencia arriba + lados + base ondulada
+  ctx.beginPath();
+  ctx.arc(24*SC, 24*SC, 13*SC, Math.PI, 0);       // cúpula
+  ctx.lineTo(37*SC, 33*SC);
+  ctx.arc(33*SC, 33*SC, 4*SC, 0, Math.PI, false);  // bump derecho
+  ctx.arc(24*SC, 33*SC, 4.5*SC, 0, Math.PI, false);// bump centro
+  ctx.arc(15*SC, 33*SC, 4*SC, 0, Math.PI, false);  // bump izquierdo
+  ctx.lineTo(11*SC, 24*SC);
+  ctx.closePath();
+  ctx.fill();
+  // contorno
+  ctx.lineWidth = SC; ctx.strokeStyle = borde; ctx.lineJoin='round';
+  ctx.stroke();
+  // sombra interna inferior
+  ctx.fillStyle = COL.sombra;
+  ctx.globalAlpha = .5;
+  ctx.fillRect(13*SC, 30*SC, 22*SC, 4*SC);
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function dibujar(t){
+  ctx.clearRect(0,0,cv.width,cv.height);
+
+  // parámetros por estado
+  let bob = Math.sin(t/430)*1.4;          // flotación
+  let tinte = COL.crema, borde = COL.contorno;
+  let chispaEscala = 1, chispaAlpha = .9;
+  let ojoAbierto = 1, miraArriba = 0, sonrisa = 1, bocaAbierta = 0;
+  let inclina = 0, destellos = false, mejillaBoost = 0, triste = false;
+
+  const parpadeo = (Math.sin(t/1000) > .97) ? 0 : 1; // parpadeo ocasional
+
+  if(estado==='quieto'){ ojoAbierto = parpadeo; }
+  else if(estado==='pensando'){
+    bob = Math.sin(t/600)*1.0; miraArriba = 1;
+    chispaEscala = 1 + Math.sin(t/200)*0.35; chispaAlpha = .7+0.3*Math.abs(Math.sin(t/200));
+    sonrisa = .5; ojoAbierto = parpadeo;
+  }
+  else if(estado==='hablando'){
+    bocaAbierta = (Math.sin(t/120)>0)?1:0; ojoAbierto = parpadeo; sonrisa = 1;
+  }
+  else if(estado==='feliz'){
+    bob = -Math.abs(Math.sin(t/220))*5;   // saltito
+    sonrisa = 1.4; destellos = true; mejillaBoost = .35; chispaEscala = 1.2;
+  }
+  else if(estado==='preocupado'){
+    tinte = '#EDE6DA'; borde = COL.azul; inclina = 6; sonrisa = -1;
+    chispaAlpha = .25; triste = true; ojoAbierto = parpadeo; bob = Math.sin(t/500)*0.8;
+  }
+
+  // glow de fondo según estado
+  const glowColor = estado==='preocupado' ? '110,140,168' : '204,120,92';
+  const g = ctx.createRadialGradient(24*SC,24*SC,2, 24*SC,24*SC,20*SC);
+  g.addColorStop(0, `rgba(${glowColor},${estado==='feliz'?.5:.35})`);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0,0,cv.width,cv.height);
+
+  // inclinación (preocupado)
+  ctx.save();
+  if(inclina){ ctx.translate(24*SC,24*SC); ctx.rotate(inclina*Math.PI/180); ctx.translate(-24*SC,-24*SC); }
+
+  const oy = bob;
+
+  // chispa / antena arriba
+  ctx.save();
+  ctx.globalAlpha = chispaAlpha;
+  ctx.fillStyle = COL.chispa;
+  const sx=24, sy=6+oy, s=chispaEscala;
+  // plus
+  ctx.fillRect((sx-0.5)*SC, (sy-2*s)*SC, 1*SC, 4*s*SC);
+  ctx.fillRect((sx-2*s)*SC, (sy-0.5)*SC, 4*s*SC, 1*SC);
+  // puntas diagonales
+  ctx.fillRect((sx-1.5*s)*SC,(sy-1.5*s)*SC,1*SC,1*SC);
+  ctx.fillRect((sx+0.5*s)*SC,(sy-1.5*s)*SC,1*SC,1*SC);
+  ctx.fillRect((sx-1.5*s)*SC,(sy+0.5*s)*SC,1*SC,1*SC);
+  ctx.fillRect((sx+0.5*s)*SC,(sy+0.5*s)*SC,1*SC,1*SC);
+  ctx.restore();
+  // tallo
+  px(23.5, 9+oy, 1, 2, borde);
+
+  // cuerpo
+  cuerpo(oy, tinte, borde);
+
+  // mejillas
+  ctx.fillStyle = COL.mejilla; ctx.globalAlpha = .55 + mejillaBoost;
+  ctx.beginPath(); ctx.arc(15.5*SC,(26+oy)*SC,2*SC,0,7); ctx.fill();
+  ctx.beginPath(); ctx.arc(32.5*SC,(26+oy)*SC,2*SC,0,7); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // ojos
+  const eyY = 22 + oy - miraArriba*0.8;
+  const eyeCol = triste ? COL.ojoTriste : COL.ojo;
+  if(ojoAbierto){
+    ctx.fillStyle = eyeCol;
+    ctx.beginPath(); ctx.arc(19*SC, eyY*SC, 2.1*SC, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(29*SC, eyY*SC, 2.1*SC, 0, 7); ctx.fill();
+    // brillo
+    ctx.fillStyle = '#FFFFFF';
+    px(18.2, eyY-0.9, 0.9, 0.9, '#FFFFFF');
+    px(28.2, eyY-0.9, 0.9, 0.9, '#FFFFFF');
+  } else {
+    px(17.3, eyY, 3.4, 0.9, eyeCol);
+    px(27.3, eyY, 3.4, 0.9, eyeCol);
+  }
+
+  // boca
+  ctx.strokeStyle = COL.boca; ctx.lineWidth = SC*0.9; ctx.lineCap='round';
+  const my = 28 + oy;
+  if(bocaAbierta){
+    ctx.fillStyle = COL.boca;
+    ctx.beginPath(); ctx.ellipse(24*SC, (my+0.5)*SC, 2.2*SC, 2.4*SC, 0, 0, 7); ctx.fill();
+  } else {
+    ctx.beginPath();
+    if(sonrisa>=0){
+      // sonrisa (arco hacia abajo)
+      ctx.arc(24*SC, (my-0.5)*SC, 3*SC, 0.15*Math.PI, 0.85*Math.PI);
+    } else {
+      // dudita (arco hacia arriba, pequeño)
+      ctx.arc(24*SC, (my+2)*SC, 2.4*SC, 1.15*Math.PI, 1.85*Math.PI);
+    }
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+  // "..." pensando
+  if(estado==='pensando'){
+    ctx.fillStyle = COL.chispa;
+    const dots = Math.floor(t/350)%4;
+    for(let i=0;i<dots;i++) ctx.fillRect((30+i*2.2)*SC, (10+oy)*SC, 1.3*SC, 1.3*SC);
+  }
+  // destellos feliz
+  if(destellos){
+    ctx.fillStyle = COL.chispa;
+    const puntos=[[8,14],[40,16],[10,34],[39,33],[24,2]];
+    puntos.forEach(([x,y],i)=>{
+      if((Math.floor(t/180)+i)%2===0){ px(x, y+oy, 1.4,1.4, COL.chispa); }
+    });
+  }
+
+  requestAnimationFrame(dibujar);
+}
+requestAnimationFrame(dibujar);
+</script>
+</body>
+</html>

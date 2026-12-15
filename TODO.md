@@ -2,6 +2,30 @@
 
 > Estado vivo del proyecto. Actualizar al cierre de cada bloque de trabajo.
 
+## Último update — backlog contratado + asistente IA (2026-12-15)
+
+> Rama `feature/backlog-precio-costo-y-asistente-ia`. Commiteado local, SIN push.
+
+### Backlog contratado (About the POS-500.txt)
+- [x] **Precio de costo** del producto, separado del precio de venta (+ margen, +
+      migración 007, + auto-update de instalaciones viejas, + 4 pruebas)
+- [x] **Cuadre: productos vendidos del día** (tipo POS-400) en pantalla e impresión
+- [ ] **Port POS-500 desde FAControl a la versión solitaria + reinstalador**
+      (MySQL, AnyDesk, Google Drive). DIFERIDO: necesita artefactos de build y la
+      validación/smoke test de Yuber; empaquetar antes del review sería al revés
+- [ ] Prueba manual de Yuber (precio de costo + cuadre)
+
+### Asistente IA "Aumentar inteligencia" (mejora nueva, DESPUÉS del backlog)
+- [x] Documento de diseño `docs/ASISTENTE-IA.md` (validado con decisiones de Yuber)
+- [x] Personaje pixel-art de Claude + preview HTML (`docs/personaje/`)
+- [ ] Fase 1: cliente HTTP a la Anthropic API + DPAPI para la key + system prompt
+- [ ] Fase 2: herramientas de solo lectura (reusan Services con su RBAC)
+- [ ] Fase 3: panel + botón + `PersonajeClaudeControl` WPF + selector de modelo
+- [ ] Fase 4: guía/pre-llenado con confirmación humana
+- [ ] Fase 5: onboarding (mensaje de planes + correo a Yuber + key por AnyDesk)
+- [ ] Fase 6: endurecimiento (tope de gasto, auditoría, anti-inyección, fallback)
+- [ ] Decidir redacción del mensaje de suscripción (ojo: $20 Pro ≠ API key; ver doc)
+
 ## Segunda tanda traída de FAControl (2026-08-16 — HECHO, falta prueba manual)
 
 El punto de venta vivió un tiempo integrado a FAControl y allá se le siguieron
