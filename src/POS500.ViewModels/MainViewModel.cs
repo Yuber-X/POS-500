@@ -71,6 +71,13 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _tituloPagina = string.Empty;
 
+    /// <summary>
+    /// Asistente de Claude ("Chispa"). La App lo asigna al conectar los módulos.
+    /// El overlay del shell se enlaza a esta propiedad. Puede ser null si la capa
+    /// de inteligencia no está cableada.
+    /// </summary>
+    public AsistenteViewModel? Asistente { get; set; }
+
     public MainViewModel(IDialogService dialogos)
     {
         _dialogos = dialogos;

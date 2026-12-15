@@ -157,6 +157,17 @@ public partial class ConfiguracionView : UserControl
             vm.EstablecerAppPassword(CampoGmailPassword.Password);
     }
 
+    /// <summary>
+    /// La API key de Claude tampoco se puede bindear (PasswordBox). Se deposita
+    /// en el ViewModel sin persistir todavía: "Probar y activar" la valida y,
+    /// si pasa, la guarda cifrada.
+    /// </summary>
+    private void CampoApiKey_PasswordChanged(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is ConfiguracionViewModel vm)
+            vm.ApiKeyClaude = CampoApiKey.Password;
+    }
+
     /// <summary>Abre el link de las contraseñas de aplicación en el navegador.</summary>
     private void Hyperlink_RequestNavigate(object sender, RequestNavigateEventArgs e)
     {

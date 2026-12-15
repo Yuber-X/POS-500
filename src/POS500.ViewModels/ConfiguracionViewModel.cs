@@ -41,9 +41,12 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
     /// <summary>El shell reescala la UI cuando cambia el tamaño de texto.</summary>
     public event Action<double>? EscalaCambiada;
 
+    /// <summary>Capa de "Aumentar inteligencia" (API de Claude). Opcional.</summary>
+    private readonly POS500.Services.IA.AsistenteClaudeService _asistente;
+
     public ConfiguracionViewModel(ConfiguracionNegocioService config, RespaldoService respaldos,
         ExportacionService exportacion, AjustesLocales ajustes, IDialogService dialogos,
-        RecordatorioCaducidadService avisos)
+        RecordatorioCaducidadService avisos, POS500.Services.IA.AsistenteClaudeService asistente)
     {
         _config = config;
         _respaldos = respaldos;
@@ -51,6 +54,18 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
         _ajustes = ajustes;
         _dialogos = dialogos;
         _avisos = avisos;
+        _asistente = asistente;
+
+        // Inteligencia (Claude): se leen los ajustes guardados. La API key NO se
+        // rellena en pantalla (igual que la contraseña de correo); el flag avisa
+        // que ya hay una.
+        _inteligenciaActiva = ajustes.InteligenciaActiva;
+        _hayApiKeyGuardada = ajustes.HayApiKey;
+        _topeTokensDiaTexto = ajustes.TopeTokensDia.ToString(CulturaDo);
+        _correoDesarrollador = ajustes.CorreoDesarrollador;
+        ModelosIA = new ObservableCollection<POS500.Services.IA.ModeloClaude>(
+            POS500.Services.IA.CatalogoModelos.Todos);
+        _modeloIASeleccionado = POS500.Services.IA.CatalogoModelos.Resolver(ajustes.ModeloClaudeId);
 
         // Correo: se leen los ajustes guardados. La contrasena NO se puede
         // rellenar en pantalla (la PasswordBox no lo permite por seguridad),
@@ -508,4 +523,104 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
         UltimoAvisoTexto = _ajustes.UltimoRecordatorioUtc is { } fecha
             ? $"Último envío: {FechaNegocio.AUtcLocal(fecha):dd/MM/yyyy hh:mm tt}"
             : "Todavía no se envió ningún aviso.";
+
+    // ------------------------------------------------------------------
+    // Inteligencia (Claude) — "Aumentar inteligencia". SOLO Admin.
+    // La API key la coloca el desarrollador (Yuber) por AnyDesk. Se cifra con
+    // DPAPI (igual que la contraseña de correo) y nunca se muestra en claro.
+    // ------------------------------------------------------------------
+
+    public ObservableCollection<POS500.Services.IA.ModeloClaude> ModelosIA { get; }
+
+    [ObservableProperty] private POS500.Services.IA.ModeloClaude _modeloIASeleccionado;
+    [ObservableProperty] private bool _inteligenciaActiva;
+    [ObservableProperty] private bool _hayApiKeyGuardada;
+    [ObservableProperty] private string _topeTokensDiaTexto = "200000";
+    [ObservableProperty] private string _correoDesarrollador = string.Empty;
+    [ObservableProperty] private string _mensajeIa = string.Empty;
+    [ObservableProperty] private bool _ocupadoIa;
+
+    /// <summary>La API key recién escrita; la View la deposita aquí (PasswordBox).</summary>
+    public string ApiKeyClaude { get; set; } = string.Empty;
+
+    partial void OnInteligenciaActivaChanged(bool value) => GuardarAjustesIa();
+    partial void OnModeloIASeleccionadoChanged(POS500.Services.IA.ModeloClaude value) => GuardarAjustesIa();
+    partial void OnCorreoDesarrolladorChanged(string value) => GuardarAjustesIa();
+
+    private void GuardarAjustesIa()
+    {
+        _ajustes.InteligenciaActiva = InteligenciaActiva;
+        _ajustes.ModeloClaudeId = ModeloIASeleccionado?.Id ?? string.Empty;
+        _ajustes.CorreoDesarrollador = CorreoDesarrollador?.Trim() ?? string.Empty;
+        if (int.TryParse(TopeTokensDiaTexto, NumberStyles.Integer, CulturaDo, out var tope) && tope >= 0)
+            _ajustes.TopeTokensDia = tope;
+        _ajustes.Guardar();
+    }
+
+    /// <summary>
+    /// Guarda la API key recién escrita (se le quitan espacios). No se activa
+    /// sola: hay que probarla y marcar "activada".
+    /// </summary>
+    public void EstablecerApiKey(string apiKey)
+    {
+        if (string.IsNullOrWhiteSpace(apiKey))
+            return;
+        _ajustes.ApiKeyClaude = apiKey.Replace(" ", string.Empty).Trim();
+        _ajustes.Guardar();
+        HayApiKeyGuardada = true;
+    }
+
+    /// <summary>Prueba la key contra la API de Claude (una petición mínima).</summary>
+    [RelayCommand]
+    private async Task ProbarInteligenciaAsync()
+    {
+        MensajeIa = string.Empty;
+        // Si el admin acaba de escribir una key sin guardarla, se usa esa;
+        // si no, la ya guardada.
+        var key = string.IsNullOrWhiteSpace(ApiKeyClaude)
+            ? _ajustes.ApiKeyClaude
+            : ApiKeyClaude.Replace(" ", string.Empty).Trim();
+
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            MensajeIa = "Primero coloca la API key.";
+            return;
+        }
+
+        try
+        {
+            OcupadoIa = true;
+            var (ok, mensaje) = await _asistente.ProbarConexionAsync(
+                key, ModeloIASeleccionado?.Id ?? string.Empty);
+            MensajeIa = mensaje;
+            if (ok)
+            {
+                // La prueba pasó: se guarda la key y se deja activada.
+                EstablecerApiKey(key);
+                InteligenciaActiva = true;   // dispara GuardarAjustesIa
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Fallo probando la API de Claude");
+            MensajeIa = ex.Message;
+        }
+        finally
+        {
+            OcupadoIa = false;
+        }
+    }
+
+    /// <summary>Borra la key y apaga la inteligencia (para quitarla de un equipo).</summary>
+    [RelayCommand]
+    private void QuitarInteligencia()
+    {
+        _ajustes.ApiKeyClaude = string.Empty;
+        _ajustes.InteligenciaActiva = false;
+        _ajustes.Guardar();
+        HayApiKeyGuardada = false;
+        InteligenciaActiva = false;
+        ApiKeyClaude = string.Empty;
+        MensajeIa = "La inteligencia quedó desactivada en este equipo.";
+    }
 }

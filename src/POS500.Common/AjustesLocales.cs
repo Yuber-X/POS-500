@@ -151,6 +151,13 @@ public class AjustesLocales
     /// </summary>
     public bool SolicitudInteligenciaAvisada { get; set; }
 
+    /// <summary>
+    /// Correo del desarrollador (Yuber) para el aviso de "Aumentar inteligencia".
+    /// NO se hardcodea en el código: lo coloca Yuber por AnyDesk. Vacío = no se
+    /// manda correo (solo se muestra el mensaje de planes).
+    /// </summary>
+    public string CorreoDesarrollador { get; set; } = string.Empty;
+
     /// <summary>API key de Claude en texto plano (cifra/descifra con DPAPI).</summary>
     [JsonIgnore]
     public string ApiKeyClaude

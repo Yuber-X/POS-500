@@ -197,6 +197,23 @@ public partial class App : Application
         main.RegistrarPagina(Pagina.Usuarios, _servicios.GetRequiredService<UsuariosViewModel>());
         main.RegistrarPagina(Pagina.Configuracion, _servicios.GetRequiredService<ConfiguracionViewModel>());
 
+        // Asistente de Claude ("Chispa"): overlay flotante del shell. Abrir la
+        // página de planes usa el navegador del sistema (no empaquetamos nada).
+        var asistente = _servicios.GetRequiredService<AsistenteViewModel>();
+        asistente.AbrirUrlSolicitado = url =>
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(
+                    new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "No se pudo abrir la página de planes de Claude");
+            }
+        };
+        main.Asistente = asistente;
+
         // Cuadre: el cierre SIEMPRE se previsualiza antes de imprimir
         var cuadre = _servicios.GetRequiredService<CuadreViewModel>();
         cuadre.ImpresionSolicitada += (cierre, productos, tamano) => MostrarCierre(cierre, productos, tamano);
@@ -520,6 +537,11 @@ public partial class App : Application
         servicios.AddSingleton<ExportacionService>();
         servicios.AddSingleton<EmailService>();
         servicios.AddSingleton<RecordatorioCaducidadService>();
+        // "Aumentar inteligencia" (capa opcional/online). RegistroHerramientas
+        // envuelve Services que ya validan permisos; AsistenteClaudeService habla
+        // con la API de Claude. Sin key/activación no hacen nada.
+        servicios.AddSingleton<POS500.Services.IA.RegistroHerramientas>();
+        servicios.AddSingleton<POS500.Services.IA.AsistenteClaudeService>();
         servicios.AddSingleton(sp =>
             new RespaldoService(sp.GetRequiredService<ConexionFactory>().CadenaConexion));
         servicios.AddSingleton<CierreAutomatico>();
@@ -545,6 +567,7 @@ public partial class App : Application
         servicios.AddSingleton<ReportesViewModel>();
         servicios.AddSingleton<UsuariosViewModel>();
         servicios.AddSingleton<ConfiguracionViewModel>();
+        servicios.AddSingleton<AsistenteViewModel>();
 
         // Views
         servicios.AddTransient<LoginWindow>();      // una ventana cerrada no se reabre
