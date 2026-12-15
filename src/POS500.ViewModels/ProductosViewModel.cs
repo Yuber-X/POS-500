@@ -15,6 +15,8 @@ public record ProductoFila(Producto Producto, DateOnly Hoy)
     public string CodigoTexto => string.IsNullOrWhiteSpace(Producto.Codigo) ? "—" : Producto.Codigo;
     public string Nombre => Producto.Nombre;
     public decimal Precio => Producto.Precio;
+    public string CostoTexto => Producto.PrecioCosto is { } c
+        ? c.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-DO")) : "—";
     public int Cantidad => Producto.Cantidad;
     public decimal ValorStock => Producto.Cantidad * Producto.Precio;
     public DateOnly? FechaCaducidad => Producto.FechaCaducidad;

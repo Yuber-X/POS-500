@@ -153,6 +153,15 @@ public class VerificadorBaseDatos
             // 006 — rol y cuenta de rescate del desarrollador.
             await AsegurarProgramadorAsync(conexion, ct);
 
+            // 007 — precio de costo del producto (venta y costo separados).
+            // 'precio' sigue siendo el precio de VENTA; 'precio_costo' es nuevo y
+            // nullable (los productos viejos quedan con costo desconocido).
+            await AsegurarColumnasAsync(conexion, "producto", "precio_costo",
+                """
+                ALTER TABLE producto
+                  ADD COLUMN precio_costo DECIMAL(15,2) NULL AFTER precio;
+                """, ct);
+
             return null;
         }
         catch (MySqlException ex)

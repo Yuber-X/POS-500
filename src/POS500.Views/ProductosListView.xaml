@@ -38,7 +38,14 @@
           </DataGridTextColumn>
           <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="*" MinWidth="150"
                               HeaderStyle="{StaticResource Tabla.Encabezado.Izquierda}" />
-          <DataGridTextColumn Header="Precio"
+          <DataGridTextColumn Header="Costo"
+                              Binding="{Binding CostoTexto}"
+                              Width="120">
+            <DataGridTextColumn.ElementStyle>
+              <Style TargetType="TextBlock" BasedOn="{StaticResource Texto.Monto}" />
+            </DataGridTextColumn.ElementStyle>
+          </DataGridTextColumn>
+          <DataGridTextColumn Header="Precio venta"
                               Binding="{Binding Precio, Converter={StaticResource Money}}"
                               Width="130">
             <DataGridTextColumn.ElementStyle>

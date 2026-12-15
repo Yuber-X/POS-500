@@ -130,7 +130,8 @@ CREATE TABLE producto (
   id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   codigo          VARCHAR(50)   NULL,            -- código de barras / interno
   nombre          VARCHAR(150)  NOT NULL,
-  precio          DECIMAL(15,2) NOT NULL,
+  precio          DECIMAL(15,2) NOT NULL,         -- precio de VENTA (lo que se cobra)
+  precio_costo    DECIMAL(15,2) NULL,             -- precio de COSTO ("a como llega"); NULL = no registrado
   cantidad        INT           NOT NULL DEFAULT 0,
   descripcion     TEXT          NULL,
   fecha_caducidad DATE          NULL,

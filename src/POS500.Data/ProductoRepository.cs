@@ -12,7 +12,7 @@ public class ProductoRepository
     public ProductoRepository(ConexionFactory factory) => _factory = factory;
 
     private const string ColumnasBase =
-        "id, codigo, nombre, precio, cantidad, descripcion, fecha_caducidad, created_at, updated_at";
+        "id, codigo, nombre, precio, precio_costo, cantidad, descripcion, fecha_caducidad, created_at, updated_at";
 
     public async Task<List<Producto>> ObtenerTodosAsync(CancellationToken ct = default)
     {
@@ -71,8 +71,8 @@ public class ProductoRepository
         using var conexion = await _factory.AbrirAsync(ct);
         using var cmd = conexion.CreateCommand();
         cmd.CommandText = $"""
-            INSERT INTO {DbNames.Producto} (codigo, nombre, precio, cantidad, descripcion, fecha_caducidad)
-            VALUES (@codigo, @nombre, @precio, @cantidad, @descripcion, @fechaCaducidad);
+            INSERT INTO {DbNames.Producto} (codigo, nombre, precio, precio_costo, cantidad, descripcion, fecha_caducidad)
+            VALUES (@codigo, @nombre, @precio, @precioCosto, @cantidad, @descripcion, @fechaCaducidad);
             SELECT LAST_INSERT_ID();
             """;
         AgregarParametros(cmd, datos);
@@ -85,8 +85,8 @@ public class ProductoRepository
         using var cmd = conexion.CreateCommand();
         cmd.CommandText = $"""
             UPDATE {DbNames.Producto}
-            SET codigo = @codigo, nombre = @nombre, precio = @precio, cantidad = @cantidad,
-                descripcion = @descripcion, fecha_caducidad = @fechaCaducidad,
+            SET codigo = @codigo, nombre = @nombre, precio = @precio, precio_costo = @precioCosto,
+                cantidad = @cantidad, descripcion = @descripcion, fecha_caducidad = @fechaCaducidad,
                 updated_at = UTC_TIMESTAMP()
             WHERE id = @id AND deleted_at IS NULL;
             """;
@@ -141,6 +141,7 @@ public class ProductoRepository
         cmd.Parameters.AddWithValue("@codigo", (object?)datos.Codigo ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@nombre", datos.Nombre);
         cmd.Parameters.AddWithValue("@precio", datos.Precio);
+        cmd.Parameters.AddWithValue("@precioCosto", (object?)datos.PrecioCosto ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@cantidad", datos.Cantidad);
         cmd.Parameters.AddWithValue("@descripcion", (object?)datos.Descripcion ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@fechaCaducidad",
@@ -153,6 +154,8 @@ public class ProductoRepository
         Codigo = reader.IsDBNull(reader.GetOrdinal("codigo")) ? null : reader.GetString("codigo"),
         Nombre = reader.GetString("nombre"),
         Precio = reader.GetDecimal("precio"),
+        PrecioCosto = reader.IsDBNull(reader.GetOrdinal("precio_costo"))
+            ? null : reader.GetDecimal("precio_costo"),
         Cantidad = reader.GetInt32("cantidad"),
         Descripcion = reader.IsDBNull(reader.GetOrdinal("descripcion")) ? null : reader.GetString("descripcion"),
         FechaCaducidad = reader.IsDBNull(reader.GetOrdinal("fecha_caducidad"))

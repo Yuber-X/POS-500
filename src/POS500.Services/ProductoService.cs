@@ -36,7 +36,7 @@ public class ProductoService
         var limpios = await ValidarAsync(datos, exceptoId: null, ct);
         var id = await _productos.InsertarAsync(limpios, ct);
         await _auditoria.RegistrarAsync(AccionAuditoria.Crear, DbNames.Producto, id,
-            $"Producto creado: {limpios.Nombre} (precio {limpios.Precio:0.00}, stock {limpios.Cantidad})", ct);
+            $"Producto creado: {limpios.Nombre} (venta {limpios.Precio:0.00}, costo {limpios.PrecioCosto?.ToString("0.00") ?? "—"}, stock {limpios.Cantidad})", ct);
         return id;
     }
 
@@ -49,7 +49,9 @@ public class ProductoService
 
         var detalle = $"Producto modificado: {limpios.Nombre}";
         if (anterior.Precio != limpios.Precio)
-            detalle += $" · precio {anterior.Precio:0.00} → {limpios.Precio:0.00}";
+            detalle += $" · precio venta {anterior.Precio:0.00} → {limpios.Precio:0.00}";
+        if (anterior.PrecioCosto != limpios.PrecioCosto)
+            detalle += $" · costo {anterior.PrecioCosto?.ToString("0.00") ?? "—"} → {limpios.PrecioCosto?.ToString("0.00") ?? "—"}";
         if (anterior.Cantidad != limpios.Cantidad)
             detalle += $" · stock {anterior.Cantidad} → {limpios.Cantidad}";
         await _auditoria.RegistrarAsync(AccionAuditoria.Modificar, DbNames.Producto, id, detalle, ct);
@@ -72,7 +74,9 @@ public class ProductoService
         if (string.IsNullOrWhiteSpace(datos.Nombre))
             throw new ArgumentException("El nombre del producto es obligatorio.");
         if (datos.Precio <= 0m)
-            throw new ArgumentException("El precio debe ser mayor que cero.");
+            throw new ArgumentException("El precio de venta debe ser mayor que cero.");
+        if (datos.PrecioCosto is { } costo && costo < 0m)
+            throw new ArgumentException("El precio de costo no puede ser negativo.");
         if (datos.Cantidad < 0)
             throw new ArgumentException("La cantidad no puede ser negativa.");
 

@@ -66,17 +66,23 @@ public class Producto
     public long Id { get; set; }
     public string? Codigo { get; set; }
     public string Nombre { get; set; } = string.Empty;
+    /// <summary>Precio de VENTA (lo que se cobra al cliente). Es el que usa la venta y el ticket.</summary>
     public decimal Precio { get; set; }
+    /// <summary>Precio de COSTO ("a como llega" el producto). Opcional: NULL = costo no registrado.</summary>
+    public decimal? PrecioCosto { get; set; }
     public int Cantidad { get; set; }
     public string? Descripcion { get; set; }
     public DateOnly? FechaCaducidad { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? UpdatedAtUtc { get; set; }
+
+    /// <summary>Ganancia por unidad (venta − costo). NULL si no hay costo registrado.</summary>
+    public decimal? MargenUnitario => PrecioCosto is { } c ? Precio - c : null;
 }
 
 /// <summary>Datos editables de un producto (formulario nuevo/editar).</summary>
-public record ProductoDatos(string? Codigo, string Nombre, decimal Precio, int Cantidad,
-    string? Descripcion, DateOnly? FechaCaducidad);
+public record ProductoDatos(string? Codigo, string Nombre, decimal Precio, decimal? PrecioCosto,
+    int Cantidad, string? Descripcion, DateOnly? FechaCaducidad);
 
 /// <summary>Totales del módulo Almacén (calculados en SQL, no en UI).</summary>
 public record AlmacenTotales(int TotalProductos, long TotalUnidades, decimal ValorInventario);

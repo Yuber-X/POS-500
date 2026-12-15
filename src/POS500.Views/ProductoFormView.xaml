@@ -13,6 +13,11 @@
         <TextBox Style="{DynamicResource Input.Texto}"
                  Text="{Binding Nombre, UpdateSourceTrigger=PropertyChanged}" />
 
+        <TextBlock Text="Código de barras (opcional)" Style="{DynamicResource Input.Label}" Margin="0,14,0,0" />
+        <TextBox Style="{DynamicResource Input.Texto}"
+                 Text="{Binding Codigo, UpdateSourceTrigger=PropertyChanged}"
+                 ToolTip="Escanéalo con la pistola o escríbelo. Puede quedar vacío." />
+
         <Grid Margin="0,14,0,0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
@@ -20,18 +25,23 @@
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0">
-            <TextBlock Text="Código de barras (opcional)" Style="{DynamicResource Input.Label}" />
+            <TextBlock Text="Precio de costo (a como llega)" Style="{DynamicResource Input.Label}" />
             <TextBox Style="{DynamicResource Input.Texto}"
-                     Text="{Binding Codigo, UpdateSourceTrigger=PropertyChanged}"
-                     ToolTip="Escanéalo con la pistola o escríbelo. Puede quedar vacío." />
+                     Text="{Binding PrecioCostoTexto, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="Lo que te cuesta el producto. Opcional: déjalo vacío si no lo registras. Ej: 100.00" />
           </StackPanel>
           <StackPanel Grid.Column="2">
             <TextBlock Text="Precio de venta" Style="{DynamicResource Input.Label}" />
             <TextBox Style="{DynamicResource Input.Texto}"
                      Text="{Binding PrecioTexto, UpdateSourceTrigger=PropertyChanged}"
-                     ToolTip="Ej: 150.00" />
+                     ToolTip="Lo que le cobras al cliente. Ej: 150.00" />
           </StackPanel>
         </Grid>
+
+        <TextBlock Text="{Binding MargenTexto}"
+                   Style="{DynamicResource Texto.Caption}"
+                   Foreground="{DynamicResource Brush.TextoSecundario}"
+                   Margin="0,6,0,0" />
 
         <Grid Margin="0,14,0,0">
           <Grid.ColumnDefinitions>

@@ -31,18 +31,41 @@ public partial class ProductoFormViewModel : ObservableObject
     [ObservableProperty] private string _titulo = "Nuevo producto";
     [ObservableProperty] private string _codigo = string.Empty;
     [ObservableProperty] private string _nombre = string.Empty;
-    [ObservableProperty] private string _precioTexto = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MargenTexto))]
+    private string _precioTexto = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MargenTexto))]
+    private string _precioCostoTexto = string.Empty;
+
     [ObservableProperty] private string _cantidadTexto = "0";
     [ObservableProperty] private string _descripcion = string.Empty;
     [ObservableProperty] private DateTime? _fechaCaducidad;
     [ObservableProperty] private string _mensajeError = string.Empty;
     [ObservableProperty] private bool _ocupado;
 
+    /// <summary>Ganancia por unidad (venta − costo), para mostrar en vivo bajo los campos de precio.</summary>
+    public string MargenTexto
+    {
+        get
+        {
+            if (!decimal.TryParse(PrecioTexto, NumberStyles.Number, CulturaDo, out var venta))
+                return string.Empty;
+            if (!decimal.TryParse(PrecioCostoTexto, NumberStyles.Number, CulturaDo, out var costo))
+                return string.Empty;
+            var margen = venta - costo;
+            var signo = margen < 0 ? "Pérdida" : "Ganancia";
+            return $"{signo} por unidad: RD$ {Math.Abs(margen).ToString("N2", CulturaDo)}";
+        }
+    }
+
     public void PrepararNuevo()
     {
         _productoId = null;
         Titulo = "Nuevo producto";
-        Codigo = Nombre = PrecioTexto = Descripcion = string.Empty;
+        Codigo = Nombre = PrecioTexto = PrecioCostoTexto = Descripcion = string.Empty;
         CantidadTexto = "0";
         FechaCaducidad = null;
         MensajeError = string.Empty;
@@ -58,6 +81,7 @@ public partial class ProductoFormViewModel : ObservableObject
         Codigo = producto.Codigo ?? string.Empty;
         Nombre = producto.Nombre;
         PrecioTexto = producto.Precio.ToString("0.00", CulturaDo);
+        PrecioCostoTexto = producto.PrecioCosto?.ToString("0.00", CulturaDo) ?? string.Empty;
         CantidadTexto = producto.Cantidad.ToString(CulturaDo);
         Descripcion = producto.Descripcion ?? string.Empty;
         FechaCaducidad = producto.FechaCaducidad?.ToDateTime(TimeOnly.MinValue);
@@ -69,16 +93,28 @@ public partial class ProductoFormViewModel : ObservableObject
     {
         if (!decimal.TryParse(PrecioTexto, NumberStyles.Number, CulturaDo, out var precio))
         {
-            MensajeError = "El precio no es un número válido (ej: 150.00).";
+            MensajeError = "El precio de venta no es un número válido (ej: 150.00).";
             return;
         }
+
+        decimal? precioCosto = null;
+        if (!string.IsNullOrWhiteSpace(PrecioCostoTexto))
+        {
+            if (!decimal.TryParse(PrecioCostoTexto, NumberStyles.Number, CulturaDo, out var costo))
+            {
+                MensajeError = "El precio de costo no es un número válido (ej: 100.00). Déjalo vacío si no lo registras.";
+                return;
+            }
+            precioCosto = costo;
+        }
+
         if (!int.TryParse(CantidadTexto, NumberStyles.Integer, CulturaDo, out var cantidad))
         {
             MensajeError = "La cantidad debe ser un número entero.";
             return;
         }
 
-        var datos = new ProductoDatos(Codigo, Nombre, precio, cantidad, Descripcion,
+        var datos = new ProductoDatos(Codigo, Nombre, precio, precioCosto, cantidad, Descripcion,
             FechaCaducidad is { } f ? DateOnly.FromDateTime(f) : null);
         try
         {
