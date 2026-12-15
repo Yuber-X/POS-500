@@ -52,4 +52,17 @@ public class AsistenteIATests
         prompt.Should().Contain("NUNCA inventes");           // no alucinar cifras
         prompt.Should().Contain("confirma");                 // no ejecuta operaciones solo
     }
+
+    [Fact]
+    public void PromptSistema_IncluyeObservacionDeMetadatos()
+    {
+        var negocio = new ConfiguracionNegocio { NombreNegocio = "Colmado La Esquina" };
+
+        var prompt = PromptSistema.Construir(negocio);
+
+        prompt.Should().Contain("OBSERVACIÓN");   // sección de metadatos para mejoras
+        prompt.Should().Contain("bug");           // observar fallos
+        // No se filtran datos personales ni cifras de clientes en esas notas
+        prompt.Should().Contain("NUNCA pongas datos personales");
+    }
 }

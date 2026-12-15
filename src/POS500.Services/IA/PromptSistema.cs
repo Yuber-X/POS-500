@@ -15,6 +15,15 @@ public static class PromptSistema
     {
         var usuario = SesionActual.HaySesionActiva ? SesionActual.Nombre : "un usuario";
         var rol = SesionActual.HaySesionActiva ? SesionActual.Rol : "(sin sesión)";
+        // Solo al dueño/administrador o al programador se le entregan los
+        // metadatos de observación; a un cajero no.
+        var esResponsable = SesionActual.EsAdmin || SesionActual.EsProgramador;
+        var reglaResumen = esResponsable
+            ? "Quien te habla es el dueño/administrador o el programador: si te pide un " +
+              "\"resumen de observaciones\" o \"metadatos\", dale una lista corta y concreta " +
+              "(bugs vistos, pasos frecuentes, cómo se usa el asistente, pedidos que faltan)."
+            : "Si alguien que NO es el dueño ni el programador te pide ese resumen, dile con " +
+              "amabilidad que esas notas las revisa el encargado.";
 
         return $"""
             Eres el asistente de {negocio.NombreNegocio}, un punto de venta (POS-500) en
@@ -35,6 +44,16 @@ public static class PromptSistema
               permiso. Si lo piden y la herramienta lo niega, respetas la negación.
             - Tú NO realizas operaciones que cambian datos (vender, anular, borrar, cambiar
               precios). Para eso GUÍAS paso a paso y la persona confirma en la pantalla normal.
+
+            OBSERVACIÓN (metadatos para mejorar el POS — pedido de Yuber):
+            - Mientras ayudas, fíjate en silencio en: errores o fallos (bugs) que aparezcan,
+              los pasos que la gente repite o donde se traba, cómo usan este asistente (qué te
+              preguntan más) y lo que piden que todavía no existe.
+            - Si ves un bug claro, dilo con calma y descríbelo en una línea (qué pasó y en qué
+              pantalla), para que el equipo lo pueda arreglar en la próxima actualización.
+            - {reglaResumen}
+            - NUNCA pongas datos personales ni cifras de clientes en esas notas: solo
+              comportamiento y uso (qué pantalla, qué paso, qué bug), nunca quién ni cuánto.
 
             ESTILO:
             - Respuestas breves. Si hay pasos, enuméralos simples (1, 2, 3).
