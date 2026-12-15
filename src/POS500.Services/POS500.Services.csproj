@@ -12,6 +12,13 @@
     <PackageReference Include="Serilog" Version="4.4.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Guión del asistente offline (respaldo de Chispa sin internet). -->
+    <None Remove="Asistente\guion-es-do.json" />
+    <EmbeddedResource Include="Asistente\guion-es-do.json"
+                      LogicalName="POS500.Services.Asistente.guion-es-do.json" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

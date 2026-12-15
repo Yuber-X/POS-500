@@ -542,6 +542,9 @@ public partial class App : Application
         // con la API de Claude. Sin key/activación no hacen nada.
         servicios.AddSingleton<POS500.Services.IA.RegistroHerramientas>();
         servicios.AddSingleton<POS500.Services.IA.AsistenteClaudeService>();
+        // Asistente OFFLINE (guión embebido): respaldo de Chispa cuando no hay
+        // inteligencia activada o no hay internet. El POS nunca se queda sin ayuda.
+        servicios.AddSingleton<POS500.Services.Asistente.AsistenteService>();
         servicios.AddSingleton(sp =>
             new RespaldoService(sp.GetRequiredService<ConexionFactory>().CadenaConexion));
         servicios.AddSingleton<CierreAutomatico>();

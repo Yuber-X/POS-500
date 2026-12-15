@@ -1,0 +1,149 @@
+{
+  "//": "Guión del asistente OFFLINE del POS-500. Contenido editable: se puede cambiar texto y pasos sin tocar código. Es el respaldo de 'Chispa' cuando la inteligencia de Claude no está activada o no hay internet.",
+  "temas": [
+    {
+      "id": "hacer-factura",
+      "titulo": "Hacer una factura (vender)",
+      "categoria": "Ventas",
+      "destacado": true,
+      "claves": ["factura", "facturar", "vender", "venta", "cobrar", "cliente", "ticket", "nueva venta"],
+      "respuesta": "Vender es rápido: agregas los productos, eliges cómo paga el cliente y cobras. El ticket sale solo al terminar. Te guío.",
+      "pasos": [
+        { "numero": 1, "texto": "En el menú, entra a \"Vender\" (o la pantalla de venta)." },
+        { "numero": 2, "texto": "Agrega los productos: pasa el código de barras por el lector, o búscalos por nombre.", "pista": "El lector funciona como un teclado: solo apunta y dispara." },
+        { "numero": 3, "texto": "Revisa las cantidades. Si cobras de más una, cámbiala ahí mismo." },
+        { "numero": 4, "texto": "Pulsa \"Cobrar\" y elige el método de pago (efectivo, tarjeta o mixto)." },
+        { "numero": 5, "texto": "Escribe con cuánto paga el cliente para que calcule el devuelto, y confirma." },
+        { "numero": 6, "texto": "Listo: el ticket se imprime solo. La caja se abre si fue efectivo." }
+      ]
+    },
+    {
+      "id": "buscar-producto",
+      "titulo": "Buscar un producto o su precio",
+      "categoria": "Ventas",
+      "destacado": true,
+      "claves": ["buscar", "producto", "precio", "cuanto", "cuesta", "codigo", "existencia", "stock"],
+      "respuesta": "Puedes buscar un producto por su nombre o su código, tanto al vender como en la pantalla de Productos. Ahí ves su precio y cuánto queda en existencia.",
+      "pasos": [
+        { "numero": 1, "texto": "En la pantalla de venta, escribe parte del nombre en el buscador." },
+        { "numero": 2, "texto": "O entra a \"Productos\" en el menú para ver la lista completa." },
+        { "numero": 3, "texto": "El precio y el stock aparecen al lado de cada producto." }
+      ]
+    },
+    {
+      "id": "agregar-producto",
+      "titulo": "Agregar un producto nuevo",
+      "categoria": "Inventario",
+      "destacado": true,
+      "claves": ["agregar", "nuevo", "producto", "crear", "registrar", "articulo", "mercancia", "inventario"],
+      "respuesta": "Para que un producto se pueda vender, primero se registra en \"Productos\" con su precio y su existencia. Necesitas permiso de Productos; si no lo tienes, pídeselo al dueño.",
+      "pasos": [
+        { "numero": 1, "texto": "Entra a \"Productos\" en el menú." },
+        { "numero": 2, "texto": "Pulsa \"Nuevo\" (o el botón +)." },
+        { "numero": 3, "texto": "Escribe el nombre, el código (o escanéalo), el precio de venta y la cantidad que tienes." },
+        { "numero": 4, "texto": "Si el producto no paga ITBIS, marca la casilla de exento." },
+        { "numero": 5, "texto": "Guarda. Ya puedes venderlo." }
+      ]
+    },
+    {
+      "id": "anular-factura",
+      "titulo": "Anular una factura",
+      "categoria": "Ventas",
+      "destacado": false,
+      "claves": ["anular", "cancelar", "factura", "devolver", "devolucion", "error", "eliminar venta"],
+      "respuesta": "Una factura no se borra: se ANULA (queda guardada como anulada, por ley de la DGII, y la mercancía vuelve al inventario). Necesitas permiso para anular; si no lo tienes, lo hace un supervisor o el dueño.",
+      "pasos": [
+        { "numero": 1, "texto": "Entra a \"Comprobantes\" (o Facturas) en el menú." },
+        { "numero": 2, "texto": "Busca la factura por número, fecha o cliente, y ábrela." },
+        { "numero": 3, "texto": "Pulsa \"Anular\" y escribe el motivo." },
+        { "numero": 4, "texto": "Confirma. El sistema devuelve los productos al inventario y marca el comprobante como anulado." }
+      ]
+    },
+    {
+      "id": "cuadre-caja",
+      "titulo": "Cerrar la caja (cuadre del día)",
+      "categoria": "Caja",
+      "destacado": true,
+      "claves": ["cuadre", "caja", "cerrar", "cierre", "dia", "arqueo", "efectivo", "contar"],
+      "respuesta": "Al final del día haces el cuadre: el sistema suma lo vendido por cada forma de pago y lo comparas con el efectivo que tienes en la gaveta. Si falta o sobra, queda anotado.",
+      "pasos": [
+        { "numero": 1, "texto": "Entra a \"Cuadre\" (o Caja) en el menú." },
+        { "numero": 2, "texto": "Cuenta el efectivo físico de la gaveta y escríbelo donde lo pide." },
+        { "numero": 3, "texto": "El sistema te muestra la diferencia (si falta o sobra) frente a lo que registró." },
+        { "numero": 4, "texto": "Pulsa \"Cerrar cuadre\". El día queda cerrado." }
+      ]
+    },
+    {
+      "id": "reimprimir-ticket",
+      "titulo": "Reimprimir un ticket",
+      "categoria": "Ventas",
+      "destacado": false,
+      "claves": ["reimprimir", "imprimir", "ticket", "copia", "factura", "otra vez", "volver a imprimir"],
+      "respuesta": "Si el ticket salió mal o el cliente quiere otra copia, puedes reimprimirlo desde Comprobantes. Al reimprimir siempre sale la vista previa primero.",
+      "pasos": [
+        { "numero": 1, "texto": "Entra a \"Comprobantes\" en el menú." },
+        { "numero": 2, "texto": "Busca la factura y ábrela." },
+        { "numero": 3, "texto": "Pulsa \"Reimprimir\" y confirma en la vista previa." }
+      ]
+    },
+    {
+      "id": "stock-bajo",
+      "titulo": "Ver qué se está acabando (stock bajo)",
+      "categoria": "Inventario",
+      "destacado": false,
+      "claves": ["stock", "bajo", "acabando", "poco", "existencia", "reponer", "comprar", "falta"],
+      "respuesta": "El POS te avisa al entrar sobre los productos que están por agotarse (según el límite que pusiste en Configuración). También los ves en el Panel y en Productos.",
+      "pasos": [
+        { "numero": 1, "texto": "Al abrir el programa, el aviso de stock bajo aparece solo (si está activado)." },
+        { "numero": 2, "texto": "Para verlos cuando quieras, entra al \"Panel\" o a \"Productos\"." },
+        { "numero": 3, "texto": "El límite de 'stock bajo' se cambia en Configuración." }
+      ]
+    },
+    {
+      "id": "caducidad",
+      "titulo": "Productos por vencer (caducidad)",
+      "categoria": "Inventario",
+      "destacado": false,
+      "claves": ["caducidad", "vencer", "vencimiento", "caduca", "expira", "fecha", "vence"],
+      "respuesta": "Si vendes mercancía con fecha de vencimiento, el POS te avisa de lo que está por caducar para que lo saques o lo rebajes a tiempo. El aviso se configura por días de anticipación.",
+      "pasos": [
+        { "numero": 1, "texto": "El aviso de caducidad aparece al abrir el programa (si está activado)." },
+        { "numero": 2, "texto": "En Configuración eliges cuántos días antes quieres que te avise." }
+      ]
+    },
+    {
+      "id": "descuento",
+      "titulo": "Hacer un descuento en una venta",
+      "categoria": "Ventas",
+      "destacado": false,
+      "claves": ["descuento", "rebaja", "rebajar", "promocion", "oferta", "menos", "precio especial"],
+      "respuesta": "Puedes aplicar un descuento durante la venta, antes de cobrar. Según la configuración del negocio, algunos descuentos grandes piden la autorización de un supervisor.",
+      "pasos": [
+        { "numero": 1, "texto": "Arma la venta normal con los productos." },
+        { "numero": 2, "texto": "Aplica el descuento antes de pulsar \"Cobrar\"." },
+        { "numero": 3, "texto": "Si pide autorización, que un supervisor ponga su clave." }
+      ]
+    },
+    {
+      "id": "cambiar-precio",
+      "titulo": "Cambiar el precio de un producto",
+      "categoria": "Inventario",
+      "destacado": false,
+      "claves": ["cambiar", "precio", "actualizar", "subir", "bajar", "modificar", "editar producto"],
+      "respuesta": "El precio se cambia en la ficha del producto, en \"Productos\". Cambiarlo ahí no toca las ventas viejas: cada factura guarda el precio que tenía ese día. Necesitas permiso de Productos.",
+      "pasos": [
+        { "numero": 1, "texto": "Entra a \"Productos\" y abre el producto." },
+        { "numero": 2, "texto": "Cambia el precio de venta y guarda." },
+        { "numero": 3, "texto": "El nuevo precio aplica desde la próxima venta." }
+      ]
+    },
+    {
+      "id": "aumentar-inteligencia",
+      "titulo": "Activar la inteligencia (Claude)",
+      "categoria": "Asistente",
+      "destacado": false,
+      "claves": ["inteligencia", "claude", "activar", "chispa", "asistente", "internet", "aumentar", "ia"],
+      "respuesta": "Ahora mismo te respondo con mi guía básica, sin internet. Si activas la inteligencia de Claude (es opcional y tiene un costo mensual), puedo entender mejor lo que me preguntas y revisar datos del negocio. Pulsa \"Aumentar inteligencia\" y el técnico la activa de forma remota."
+    }
+  ]
+}

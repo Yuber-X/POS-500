@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
+using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using POS500.Common;
 using POS500.Services;
+using POS500.Services.Asistente;
 using POS500.Services.IA;
 
 namespace POS500.ViewModels;
@@ -27,14 +29,16 @@ public partial class AsistenteViewModel : ObservableObject
     private const string UrlPlanes = "https://claude.ai/upgrade";
 
     private readonly AsistenteClaudeService _asistente;
+    private readonly AsistenteService _guion;
     private readonly AjustesLocales _ajustes;
     private readonly EmailService _email;
     private readonly ConfiguracionNegocioService _config;
 
-    public AsistenteViewModel(AsistenteClaudeService asistente, AjustesLocales ajustes,
-        EmailService email, ConfiguracionNegocioService config)
+    public AsistenteViewModel(AsistenteClaudeService asistente, AsistenteService guion,
+        AjustesLocales ajustes, EmailService email, ConfiguracionNegocioService config)
     {
         _asistente = asistente;
+        _guion = guion;
         _ajustes = ajustes;
         _email = email;
         _config = config;
@@ -74,8 +78,9 @@ public partial class AsistenteViewModel : ObservableObject
             Texto = Disponible
                 ? $"{hola} Soy Chispa, tu asistente. ¿En qué te ayudo? Puedo buscar precios, " +
                   "revisar el resumen del día o guiarte paso a paso."
-                : $"{hola} Soy Chispa. Todavía no estoy activado en este equipo. Pulsa " +
-                  "\"Aumentar inteligencia\" y te explico los planes."
+                : $"{hola} Soy Chispa. Ahora mismo te respondo con mi guía básica (sin internet): " +
+                  "pregúntame cómo hacer una factura, buscar un producto o cerrar la caja. Para que " +
+                  "entienda mejor y revise datos del negocio, pulsa \"Aumentar inteligencia\"."
         });
     }
 
@@ -88,13 +93,10 @@ public partial class AsistenteViewModel : ObservableObject
         Mensajes.Add(new MensajeVista { EsUsuario = true, Texto = texto });
         Entrada = string.Empty;
 
+        // Sin inteligencia activada: respondemos con el guión offline.
         if (!Disponible)
         {
-            Mensajes.Add(new MensajeVista
-            {
-                EsUsuario = false,
-                Texto = "Aún no estoy activado. Pulsa \"Aumentar inteligencia\" para encenderme."
-            });
+            ResponderConGuion(texto);
             return;
         }
 
@@ -108,7 +110,16 @@ public partial class AsistenteViewModel : ObservableObject
                 .ToList();
 
             var resp = await _asistente.PreguntarAsync(historial);
-            Mensajes.Add(new MensajeVista { EsUsuario = false, Texto = resp.Texto });
+            if (!resp.Ok)
+            {
+                // Claude no pudo (sin internet, sin saldo): caemos al guión offline.
+                // Si el guión tampoco tiene nada, mostramos el mensaje de Claude.
+                if (ResponderConGuion(texto, mensajeSiVacio: resp.Texto)) return;
+            }
+            else
+            {
+                Mensajes.Add(new MensajeVista { EsUsuario = false, Texto = resp.Texto });
+            }
             EstadoPersonaje = resp.Ok ? EstadoPersonaje.Quieto : EstadoPersonaje.Preocupado;
         }
         finally
@@ -116,6 +127,64 @@ public partial class AsistenteViewModel : ObservableObject
             Ocupado = false;
             EnviarCommand.NotifyCanExecuteChanged();
         }
+    }
+
+    /// <summary>
+    /// Responde con el guión offline (coincidencia por palabras clave). Devuelve
+    /// true si encontró y respondió algo. Si no encontró nada, muestra
+    /// <paramref name="mensajeSiVacio"/> (o un texto amable por defecto) y
+    /// devuelve false.
+    /// </summary>
+    private bool ResponderConGuion(string consulta, string? mensajeSiVacio = null)
+    {
+        var encontrados = _guion.Buscar(consulta);
+        if (encontrados.Count == 0)
+        {
+            Mensajes.Add(new MensajeVista
+            {
+                EsUsuario = false,
+                Texto = mensajeSiVacio ??
+                    "No encontré nada sobre eso en mi guía básica. Pruébalo con otras palabras " +
+                    "(por ejemplo: factura, producto, caja), o pulsa \"Aumentar inteligencia\" para " +
+                    "que pueda entenderte mejor."
+            });
+            EstadoPersonaje = EstadoPersonaje.Preocupado;
+            return false;
+        }
+
+        Mensajes.Add(new MensajeVista { EsUsuario = false, Texto = FormatearTema(encontrados[0]) });
+
+        // Si hubo varias coincidencias, ofrecemos las otras como pistas.
+        if (encontrados.Count > 1)
+        {
+            var otras = string.Join("\n", encontrados.Skip(1).Take(3).Select(t => $"• {t.Titulo}"));
+            Mensajes.Add(new MensajeVista
+            {
+                EsUsuario = false,
+                Texto = "También te puedo ayudar con:\n" + otras
+            });
+        }
+
+        EstadoPersonaje = EstadoPersonaje.Quieto;
+        return true;
+    }
+
+    /// <summary>Arma el texto de un tema del guión: respuesta + pasos numerados.</summary>
+    private static string FormatearTema(TemaAsistente tema)
+    {
+        var sb = new StringBuilder();
+        sb.Append(tema.Respuesta);
+        if (tema.Pasos.Count > 0)
+        {
+            sb.Append("\n");
+            foreach (var paso in tema.Pasos)
+            {
+                sb.Append($"\n{paso.Numero}. {paso.Texto}");
+                if (!string.IsNullOrWhiteSpace(paso.Pista))
+                    sb.Append($"\n   💡 {paso.Pista}");
+            }
+        }
+        return sb.ToString();
     }
 
     private bool PuedeEnviar() => !Ocupado;
