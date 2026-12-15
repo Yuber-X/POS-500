@@ -1,6 +1,9 @@
 # ASISTENTE-IA.md — "Aumentar inteligencia" (propuesta de diseño)
 
-> **Estado:** PROPUESTA — pendiente de validación de Yuber. No hay código aún.
+> **Estado:** Fases 1-3 IMPLEMENTADAS (rama `feature/backlog-precio-costo-y-asistente-ia`, sin push).
+> Compila en Release 0/0 y 87 pruebas en verde. Falta la parte de Yuber: colocar
+> una API key real por AnyDesk, probarla, la prueba visual en la máquina y
+> aprobar el push. Fases 4-6 quedan para después (ver §9).
 > **Fecha:** 2026-12-15
 > **Autor:** Yuber Santana + Claude (Opus 4.8)
 > Complementa `CLAUDE.md`, `docs/DESIGN.md` y el esquema de `scripts/db/`.
@@ -224,12 +227,12 @@ cambie el esquema.
 
 | Fase | Entrega |
 |---|---|
-| **1 — Cimientos IA** | Proyecto/carpeta `Services/IA`, cliente HTTP a la API, DPAPI para la clave, system prompt base, prueba de conexión. Sin herramientas aún. |
-| **2 — Herramientas de solo lectura** | `consultar_stock`, `buscar_producto`, `buscar_comprobante`, `resumen_del_dia` — todas reusando los Services con su RBAC. |
-| **3 — Panel + botón** | `AsistentePanel` (reusar patrón de FAControl), botón "Aumentar inteligencia", estados, panel de gasto (Admin). |
-| **4 — Guía y pre-llenado** | `preparar_venta`, `explicar_paso`, confirmación humana para mutaciones. |
-| **5 — Onboarding + facturación** | Wizard de activación según el modelo (A) o (B) de §7. |
-| **6 — Endurecimiento** | Tope de gasto, auditoría completa, pruebas de inyección de prompt, fallback a modo reglas. |
+| **1 — Cimientos IA** ✅ | `Services/IA`: `ModeloClaude`/`CatalogoModelos`, `AjustesLocales` con key cifrada DPAPI, `PromptSistema`, `AsistenteClaudeService` (HTTP + `ProbarConexionAsync`). |
+| **2 — Herramientas de solo lectura** ✅ | `RegistroHerramientas`: `buscar_producto`, `resumen_del_dia`, `productos_vendidos_hoy` — envuelven Services con su RBAC; negación → `ACCESO_DENEGADO`. (Faltan por sumar: `buscar_comprobante` y más.) |
+| **3 — Panel + botón** ✅ | `PersonajeClaudeControl` ("Chispa"), overlay flotante en `MainWindow`, `AsistenteViewModel`, sección "Inteligencia (Claude)" en Configuración (key + modelo + tope + correo técnico), aviso-correo a Yuber. |
+| **4 — Guía y pre-llenado** ⏳ | `preparar_venta`, `explicar_paso`, confirmación humana para mutaciones. (Pendiente.) |
+| **5 — Onboarding + facturación** ⏳ | Wizard de activación según el modelo (A) o (B) de §7. (Hoy: modelo A — key por AnyDesk.) |
+| **6 — Endurecimiento** ⏳ | Tope de gasto ✅ (tokens/día), auditoría completa, pruebas de inyección de prompt, fallback a modo reglas. |
 
 ---
 

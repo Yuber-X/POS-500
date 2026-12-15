@@ -25,11 +25,26 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es/1.0.0/). Fechas en hor
   se imprimen en el cierre, con el mismo alcance (general = todos los cajeros, o
   el cajero elegido). Respeta el RBAC: un Cajero solo ve lo suyo.
 
-### Diseño (sin código aún) — Asistente IA "Aumentar inteligencia"
+### Agregado — Asistente IA "Aumentar inteligencia" (Fases 1-3 de `docs/ASISTENTE-IA.md`)
 
-- `docs/ASISTENTE-IA.md`: capa opcional/online con la Anthropic API (tool-use),
-  RBAC heredado de los Services, clave por AnyDesk, default Sonnet 5.5.
-- `docs/personaje/`: personaje pixel-art de Claude ("Chispa") + preview HTML.
+- **Capa opcional y online**; el POS base funciona igual sin ella. Sin key o sin
+  activar, el asistente solo lo dice con amabilidad.
+- **Motor** (`Services/IA`): `AsistenteClaudeService` habla con la Messages API
+  de Anthropic con bucle de **tool-use**; el modelo solo puede pedir herramientas
+  de `RegistroHerramientas` (`buscar_producto`, `resumen_del_dia`,
+  `productos_vendidos_hoy`), que **envuelven Services que ya validan permisos**.
+  Una negación vuelve como `ACCESO_DENEGADO` y el dato nunca llega al modelo.
+- **Seguridad**: API key cifrada con DPAPI (reusa `Secreto`), nunca en claro ni
+  en logs. El prompt no es la frontera; lo son los Services. Tope de tokens/día.
+- **Personaje "Chispa"**: `PersonajeClaudeControl` (pixel-art por código, 5
+  ánimos) en un overlay flotante del shell, en todas las páginas.
+- **Configuración → "Inteligencia (Claude)"** (solo Admin): colocar/probar la
+  key, elegir modelo (default **Sonnet 5.5**), tope de tokens y correo del
+  técnico. "Aumentar inteligencia" muestra los planes, abre la página de Claude
+  y avisa a Yuber por correo (una vez).
+- Diseño en `docs/ASISTENTE-IA.md`; arte en `docs/personaje/` (+ preview HTML).
+- 5 pruebas nuevas (87 en verde). **Falta la parte de Yuber**: key real por
+  AnyDesk, prueba visual y aprobar el push. Fases 4-6 quedan pendientes.
 
 ## [1.3.1] — 2026-10-03 · La actualización se frena si POS-500 está abierto
 
