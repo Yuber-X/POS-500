@@ -52,6 +52,13 @@ public class AsistenteClaudeService
     public bool EstaDisponible => _ajustes.InteligenciaDisponible;
 
     /// <summary>
+    /// True si hoy se agotó el tope de tokens. Chispa se pone TRISTE mientras esto
+    /// sea cierto y vuelve a la normalidad cuando se reponen (día nuevo o el técnico
+    /// sube el tope). Sin tope configurado (0) nunca se agota.
+    /// </summary>
+    public bool TokensAgotados => !HaySaldoDeTokens();
+
+    /// <summary>
     /// Prueba una API key haciendo una petición mínima. No guarda nada: sirve
     /// para que Yuber valide la clave al colocarla por AnyDesk.
     /// </summary>

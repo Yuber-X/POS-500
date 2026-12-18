@@ -19,4 +19,5 @@ public static class DbNames
     public const string CuadreCaja = "cuadre_caja";
     public const string Auditoria = "auditoria";
     public const string ConfiguracionNegocio = "configuracion_negocio";
+    public const string ReporteBug = "reporte_bug";
 }

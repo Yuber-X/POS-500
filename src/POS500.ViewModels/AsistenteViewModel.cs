@@ -22,6 +22,9 @@ public partial class MensajeVista : ObservableObject
     /// <summary>Botones de respuesta (solo Chispa offline, que sigue guion).</summary>
     public IReadOnlyList<OpcionChispa> Opciones { get; init; } = [];
     public bool TieneOpciones => Opciones.Count > 0;
+
+    /// <summary>True si es el mensaje especial de "evolución" (se resalta en la UI).</summary>
+    public bool EsEvolucion { get; init; }
 }
 
 /// <summary>
@@ -110,17 +113,79 @@ public partial class AsistenteViewModel : ObservableObject
         OnPropertyChanged(nameof(ChatDeTextoHabilitado));
     }
 
+    /// <summary>
+    /// El MISMO botón flotante abre y cierra el asistente (pedido Yuber 2026-12-18).
+    /// </summary>
     [RelayCommand]
-    private void Abrir()
+    private async Task AlternarAsync()
+    {
+        if (Abierto) { Cerrar(); return; }
+        await AbrirInternoAsync();
+    }
+
+    [RelayCommand]
+    private async Task AbrirAsync() => await AbrirInternoAsync();
+
+    private async Task AbrirInternoAsync()
     {
         Abierto = true;
         RefrescarEstado();
+
+        // Primera vez con la inteligencia aumentada: animación de evolución.
+        if (Disponible && !_ajustes.EvolucionInteligenciaMostrada)
+        {
+            await MostrarEvolucionAsync();
+            return;
+        }
+
         if (Mensajes.Count == 0)
             Saludar();
+        AjustarEstadoReposo();
     }
 
     [RelayCommand]
     private void Cerrar() => Abierto = false;
+
+    /// <summary>
+    /// Estado "en reposo" del personaje: TRISTE si se agotaron los tokens (se
+    /// mantiene hasta que se repongan), neutro en cualquier otro caso.
+    /// </summary>
+    private void AjustarEstadoReposo() =>
+        EstadoPersonaje = _asistente.TokensAgotados ? EstadoPersonaje.Triste : EstadoPersonaje.Quieto;
+
+    /// <summary>
+    /// Animación de evolución: la primera vez que se abre Chispa ya con la
+    /// inteligencia de Claude. Pasa por pensando → asombrado → feliz y deja un
+    /// mensaje de bienvenida. Se marca para no repetirse.
+    /// </summary>
+    private async Task MostrarEvolucionAsync()
+    {
+        var nombre = SesionActual.HaySesionActiva ? SesionActual.Nombre : "";
+        var hola = string.IsNullOrWhiteSpace(nombre) ? "¡Hola!" : $"¡Hola, {nombre}!";
+
+        EstadoPersonaje = EstadoPersonaje.Pensando;
+        Mensajes.Add(new MensajeVista { EsUsuario = false, EsEvolucion = true, Texto = "✨ . . . ✨" });
+        await Task.Delay(900);
+
+        EstadoPersonaje = EstadoPersonaje.Asombrado;
+        await Task.Delay(1100);
+
+        EstadoPersonaje = EstadoPersonaje.Feliz;
+        Mensajes.Add(new MensajeVista
+        {
+            EsUsuario = false,
+            EsEvolucion = true,
+            Texto = $"✨ ¡EVOLUCIONÉ! ✨\n\n{hola} Acaban de activarme la inteligencia de Claude. " +
+                    "Ahora entiendo lo que escribes, busco datos del negocio y te guío de verdad. " +
+                    "Escríbeme con confianza. 🧡"
+        });
+
+        _ajustes.EvolucionInteligenciaMostrada = true;
+        try { _ajustes.Guardar(); } catch { /* no es crítico */ }
+
+        await Task.Delay(1400);
+        AjustarEstadoReposo();
+    }
 
     private void Saludar()
     {
@@ -216,23 +281,45 @@ public partial class AsistenteViewModel : ObservableObject
                 .ToList();
 
             var resp = await _asistente.PreguntarAsync(historial);
+
+            // Se acabaron los tokens: Chispa se pone TRISTE y se queda así hasta
+            // reponerlos (día nuevo o el técnico sube el tope).
+            if (!resp.Ok && _asistente.TokensAgotados)
+            {
+                Mensajes.Add(new MensajeVista { EsUsuario = false, Texto = resp.Texto });
+                EstadoPersonaje = EstadoPersonaje.Triste;
+                return;
+            }
+
             if (!resp.Ok)
             {
-                // Claude no pudo (sin internet, sin saldo): caemos al guión offline.
+                // Claude no pudo (sin internet, error): caemos al guión offline.
                 // Si el guión tampoco tiene nada, mostramos el mensaje de Claude.
+                // ResponderConGuion deja el personaje en Quieto/Preocupado.
                 if (ResponderConGuion(texto, mensajeSiVacio: resp.Texto)) return;
             }
             else
             {
+                // Reacción: "hablando" normalmente; "riéndose" si fue algo ligero.
+                EstadoPersonaje = EsAlgoLigero(texto) ? EstadoPersonaje.Riendo : EstadoPersonaje.Hablando;
                 Mensajes.Add(new MensajeVista { EsUsuario = false, Texto = resp.Texto });
+                await Task.Delay(700);
+                AjustarEstadoReposo();
             }
-            EstadoPersonaje = resp.Ok ? EstadoPersonaje.Quieto : EstadoPersonaje.Preocupado;
         }
         finally
         {
             Ocupado = false;
             EnviarCommand.NotifyCanExecuteChanged();
         }
+    }
+
+    /// <summary>Heurística simple: saludos/agradecimientos/risas → reacción "riéndose".</summary>
+    private static bool EsAlgoLigero(string texto)
+    {
+        var t = texto.ToLowerInvariant();
+        return t.Contains("gracias") || t.Contains("jaja") || t.Contains("jeje") ||
+               t.Contains("😂") || t.Contains("😄") || t.Contains("qué bueno") || t.Contains("que bueno");
     }
 
     /// <summary>

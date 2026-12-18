@@ -142,8 +142,50 @@
       "titulo": "Activar la inteligencia (Claude)",
       "categoria": "Asistente",
       "destacado": false,
-      "claves": ["inteligencia", "claude", "activar", "chispa", "asistente", "internet", "aumentar", "ia"],
-      "respuesta": "Ahora mismo te respondo con mi guía básica, sin internet. Si activas la inteligencia de Claude (es opcional y tiene un costo mensual), puedo entender mejor lo que me preguntas y revisar datos del negocio. Pulsa \"Aumentar inteligencia\" y el técnico la activa de forma remota."
+      "claves": ["inteligencia", "claude", "activar", "chispa", "asistente", "internet", "aumentar", "mantener", "prueba", "ia"],
+      "respuesta": "Ahora mismo te respondo con mi guía básica por botones, sin internet. Si activas la inteligencia de Claude (es opcional y se paga por uso con una API key), entiendo lo que escribes y reviso datos del negocio. Puede empezar como una PRUEBA de 8 días con contador; durante la prueba el botón dice \"Mantener Inteligencia\". Para dejarla fija hace falta una API key que se crea en platform.claude.com (desde US$5 de crédito; el modelo Haiku es el más barato). El técnico (Yuber) la coloca de forma remota (AnyDesk).",
+      "pasos": [
+        { "numero": 1, "texto": "Abre a Chispa con el botón de abajo a la derecha." },
+        { "numero": 2, "texto": "Pulsa \"✨ Aumentar inteligencia\" (o \"💛 Mantener Inteligencia\" si ya estás en la prueba)." },
+        { "numero": 3, "texto": "Se abre platform.claude.com, donde se crea la API key y se recarga crédito.", "pista": "NO es la suscripción de claude.ai; es la API, que se paga por uso." },
+        { "numero": 4, "texto": "El técnico coloca la clave en este equipo por AnyDesk y Chispa queda activado." }
+      ]
+    },
+    {
+      "id": "reportar-tecnico",
+      "titulo": "Reportar un error o pedir un cambio al técnico",
+      "categoria": "Asistente",
+      "destacado": true,
+      "claves": ["reportar", "reporte", "tecnico", "error", "falla", "bug", "problema", "cambio", "sugerencia", "soporte", "ayuda", "yuber"],
+      "respuesta": "Si algo falla o quieres un cambio, puedes avisarle al técnico desde el mismo programa. Está en Configuración (solo el administrador entra ahí). Al enviar, le llega automáticamente por correo con todo el detalle; si el equipo no tiene correo configurado, se abre WhatsApp para mandárselo. Tu reporte nunca se pierde: queda guardado en el historial.",
+      "pasos": [
+        { "numero": 1, "texto": "Entra a \"Configuración\" en el menú (necesitas ser administrador)." },
+        { "numero": 2, "texto": "Baja hasta la sección \"Reportar al Técnico 🛠️\"." },
+        { "numero": 3, "texto": "En \"¿En qué menú / pantalla?\" elige la pantalla del problema." },
+        { "numero": 4, "texto": "En \"¿Qué sección dentro de esa pantalla?\" elige la parte exacta.", "pista": "Si no estás seguro, deja \"General / No estoy seguro\"." },
+        { "numero": 5, "texto": "Escribe en el cuadro el error o el cambio que deseas, con el mayor detalle posible." },
+        { "numero": 6, "texto": "Pulsa \"📨 Reportar al Técnico\". Verás un mensaje confirmando que se envió." }
+      ]
+    },
+    {
+      "id": "abrir-cerrar-chispa",
+      "titulo": "Abrir o cerrar a Chispa",
+      "categoria": "Asistente",
+      "destacado": false,
+      "claves": ["abrir", "cerrar", "chispa", "asistente", "boton", "ocultar", "mostrar", "ayudante"],
+      "respuesta": "Estoy en el botón redondo de abajo a la derecha, con mi carita. El MISMO botón me abre y me cierra: tócalo una vez para abrirme y otra vez para cerrarme. En reposo mi cara está tranquila (carita neutra); no te preocupes, así es como descanso.",
+      "pasos": [
+        { "numero": 1, "texto": "Toca el botón redondo de abajo a la derecha para abrirme." },
+        { "numero": 2, "texto": "Tócalo de nuevo (o la X de mi encabezado) para cerrarme." }
+      ]
+    },
+    {
+      "id": "chispa-reacciones",
+      "titulo": "Las caritas y reacciones de Chispa",
+      "categoria": "Asistente",
+      "destacado": false,
+      "claves": ["carita", "cara", "reaccion", "animacion", "triste", "feliz", "pensando", "evolucion", "tokens", "personaje"],
+      "respuesta": "Con la inteligencia activada hago gestos para acompañarte: pienso cuando busco la respuesta, hablo al responder, me pongo feliz o me asombro, y hasta me río con algo simple. Si se agotan los tokens del día me pongo TRISTE y me quedo así hasta que se repongan (al día siguiente o cuando el técnico suba el tope). La primera vez que me abres ya con la inteligencia, verás mi animación de \"evolución\". Sin inteligencia, mi carita está neutra y te respondo por botones."
     }
   ]
 }

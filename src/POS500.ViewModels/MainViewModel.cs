@@ -17,7 +17,14 @@ public enum Pagina
     Cuadre,
     Reportes,
     Usuarios,
-    Configuracion
+    Configuracion,
+
+    /// <summary>
+    /// Apartado OCULTO del desarrollador (solo rol Programador / cuenta "Yu").
+    /// Historial de bugs de todo el software + "Enviar Historial de Bugs".
+    /// No aparece en el sidebar para nadie más.
+    /// </summary>
+    Programador
 }
 
 /// <summary>
@@ -41,7 +48,8 @@ public partial class MainViewModel : ObservableObject
         [Pagina.Cuadre] = "cuadre",
         [Pagina.Reportes] = "reportes",
         [Pagina.Usuarios] = "usuarios",
-        [Pagina.Configuracion] = "configuracion"   // EXCLUSIVO Admin (regla 2026-07-11)
+        [Pagina.Configuracion] = "configuracion",  // EXCLUSIVO Admin (regla 2026-07-11)
+        [Pagina.Programador] = "__programador__"    // puerta por rol, no por permiso (ver Navegar)
     };
 
     private static readonly Dictionary<Pagina, string> Titulos = new()
@@ -56,7 +64,8 @@ public partial class MainViewModel : ObservableObject
         [Pagina.Cuadre] = "Cuadre de caja",
         [Pagina.Reportes] = "Reportes",
         [Pagina.Usuarios] = "Usuarios",
-        [Pagina.Configuracion] = "Configuración"
+        [Pagina.Configuracion] = "Configuración",
+        [Pagina.Programador] = "Programador"
     };
 
     private readonly IDialogService _dialogos;
@@ -100,6 +109,9 @@ public partial class MainViewModel : ObservableObject
     public bool PuedeVerUsuarios => SesionActual.TienePermiso("usuarios");
     public bool PuedeVerConfiguracion => SesionActual.TienePermiso("configuracion");
 
+    /// <summary>El apartado del programador solo lo ve la cuenta de rescate (rol Programador).</summary>
+    public bool PuedeVerProgramador => SesionActual.EsProgramador;
+
     public string NombreUsuario => SesionActual.Nombre;
     public string RolUsuario => SesionActual.Rol;
     public string Iniciales
@@ -130,9 +142,19 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Navegar(Pagina destino)
     {
+        // El apartado del programador se valida por ROL (no por permiso): solo la
+        // cuenta de rescate entra, ni siquiera un Admin.
+        if (destino == Pagina.Programador)
+        {
+            if (!SesionActual.EsProgramador)
+            {
+                _dialogos.MostrarError("Sin permiso", "Este apartado es exclusivo del desarrollador.");
+                return;
+            }
+        }
         // Defensa en profundidad: el sidebar ya filtra, pero la navegación
         // interna (p. ej. atajos futuros) también debe validar permisos
-        if (!SesionActual.TienePermiso(PermisoPorPagina[destino]))
+        else if (!SesionActual.TienePermiso(PermisoPorPagina[destino]))
         {
             _dialogos.MostrarError("Sin permiso",
                 "No tienes permisos para acceder a este módulo.");

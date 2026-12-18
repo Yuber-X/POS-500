@@ -170,6 +170,14 @@ public class AjustesLocales
     public bool InteligenciaPermanente { get; set; }
 
     /// <summary>
+    /// True una vez que se mostró la animación de "evolución" de Chispa (la
+    /// primera vez que se abre el asistente ya con la inteligencia aumentada).
+    /// Se reinicia al desactivar la inteligencia, para que vuelva a verse si
+    /// más adelante se reactiva.
+    /// </summary>
+    public bool EvolucionInteligenciaMostrada { get; set; }
+
+    /// <summary>
     /// Correo del desarrollador (Yuber) para el aviso de "Aumentar inteligencia".
     /// Por defecto el de trabajo (<see cref="CorreoTecnicoPorDefecto"/>); el técnico
     /// lo puede cambiar en Configuración. Vacío = no se manda correo.

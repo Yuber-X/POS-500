@@ -1,0 +1,80 @@
+<UserControl x:Class="POS500.Views.ProgramadorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,12,0">
+    <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+
+      <!-- Aviso: apartado oculto -->
+      <Border Style="{DynamicResource Card}" Padding="20" Margin="0,0,0,16">
+        <StackPanel>
+          <TextBlock Text="🔒 Apartado del desarrollador" Style="{DynamicResource Texto.Titulo3}" />
+          <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Style="{DynamicResource Texto.Caption}"
+                     Text="Visible solo para el rol Programador (cuenta de rescate). Aquí está el historial de bugs de TODO el software desde este update. Ningún otro usuario ve este menú." />
+        </StackPanel>
+      </Border>
+
+      <!-- Enviar historial de bugs -->
+      <Border Style="{DynamicResource Card}" Padding="24" Margin="0,0,0,16">
+        <StackPanel>
+          <TextBlock Text="Enviar Historial de Bugs 🐞" Style="{DynamicResource Texto.Titulo3}" />
+          <TextBlock Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,12"
+                     Text="Agrega una nota y envía el historial completo + los metadatos del software al técnico (correo con los .md adjuntos; WhatsApp si no hay correo)." />
+
+          <WrapPanel>
+            <StackPanel Margin="0,0,16,8">
+              <TextBlock Text="¿Pantalla?" Style="{DynamicResource Input.Label}" />
+              <ComboBox Width="240" Height="34" ItemsSource="{Binding PantallasReporte}"
+                        SelectedItem="{Binding PantallaReporte, Mode=TwoWay}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,8">
+              <TextBlock Text="¿Sección?" Style="{DynamicResource Input.Label}" />
+              <ComboBox Width="260" Height="34" ItemsSource="{Binding SeccionesReporte}"
+                        SelectedItem="{Binding SeccionReporte, Mode=TwoWay}" />
+            </StackPanel>
+          </WrapPanel>
+
+          <TextBlock Text="Nota / descripción" Style="{DynamicResource Input.Label}" Margin="0,8,0,0" />
+          <TextBox Style="{DynamicResource Input.Texto}" Margin="0,2,0,0"
+                   Height="90" TextWrapping="Wrap" AcceptsReturn="True"
+                   VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                   Text="{Binding TextoReporte, UpdateSourceTrigger=PropertyChanged}" />
+
+          <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+            <Button Content="📤  Enviar Historial de Bugs" Style="{DynamicResource Boton.Primario}"
+                    Command="{Binding EnviarHistorialCommand}"
+                    IsEnabled="{Binding Ocupado, Converter={StaticResource InversorBool}}" />
+          </StackPanel>
+          <TextBlock Text="{Binding MensajeReporte}" Style="{DynamicResource Texto.Caption}"
+                     TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource Brush.Primario}" />
+        </StackPanel>
+      </Border>
+
+      <!-- Historial -->
+      <Border Style="{DynamicResource Card}" Padding="24" Margin="0,0,0,16">
+        <StackPanel>
+          <TextBlock Style="{DynamicResource Texto.Titulo3}">
+            <Run Text="Historial de bugs" /><Run Text="  ·  " /><Run Text="{Binding TotalReportes, Mode=OneWay}" /><Run Text=" reporte(s)" />
+          </TextBlock>
+
+          <DataGrid Margin="0,12,0,0" AutoGenerateColumns="False" IsReadOnly="True"
+                    HeadersVisibility="Column" CanUserAddRows="False" GridLinesVisibility="Horizontal"
+                    MaxHeight="420" ItemsSource="{Binding Historial}">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="#" Binding="{Binding Id}" Width="48" />
+              <DataGridTextColumn Header="Fecha (RD)" Binding="{Binding Fecha}" Width="130" />
+              <DataGridTextColumn Header="Usuario" Binding="{Binding Usuario}" Width="150" />
+              <DataGridTextColumn Header="Pantalla" Binding="{Binding Pantalla}" Width="130" />
+              <DataGridTextColumn Header="Sección" Binding="{Binding Seccion}" Width="150" />
+              <DataGridTextColumn Header="Origen" Binding="{Binding Origen}" Width="90" />
+              <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="90" />
+              <DataGridTextColumn Header="Versión" Binding="{Binding Version}" Width="70" />
+              <DataGridTextColumn Header="Descripción" Binding="{Binding Descripcion}" Width="*" />
+            </DataGrid.Columns>
+          </DataGrid>
+        </StackPanel>
+      </Border>
+
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

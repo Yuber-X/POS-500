@@ -44,9 +44,13 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
     /// <summary>Capa de "Aumentar inteligencia" (API de Claude). Opcional.</summary>
     private readonly POS500.Services.IA.AsistenteClaudeService _asistente;
 
+    /// <summary>Reporte al técnico (feature 2026-12-18).</summary>
+    private readonly ReporteBugService _reportes;
+
     public ConfiguracionViewModel(ConfiguracionNegocioService config, RespaldoService respaldos,
         ExportacionService exportacion, AjustesLocales ajustes, IDialogService dialogos,
-        RecordatorioCaducidadService avisos, POS500.Services.IA.AsistenteClaudeService asistente)
+        RecordatorioCaducidadService avisos, POS500.Services.IA.AsistenteClaudeService asistente,
+        ReporteBugService reportes)
     {
         _config = config;
         _respaldos = respaldos;
@@ -55,6 +59,13 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
         _dialogos = dialogos;
         _avisos = avisos;
         _asistente = asistente;
+        _reportes = reportes;
+
+        // Reporte al técnico: pantallas del catálogo + secciones de la primera.
+        PantallasReporte = new ObservableCollection<string>(CatalogoPantallas.NombresPantallas);
+        _pantallaReporte = PantallasReporte.FirstOrDefault() ?? "Otra pantalla";
+        SeccionesReporte = new ObservableCollection<string>(CatalogoPantallas.SeccionesDe(_pantallaReporte));
+        _seccionReporte = SeccionesReporte.FirstOrDefault() ?? "General";
 
         // Inteligencia (Claude): se leen los ajustes guardados. La API key NO se
         // rellena en pantalla (igual que la contraseña de correo); el flag avisa
@@ -633,6 +644,9 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
                     _ajustes.InteligenciaPermanente = true;
                 }
 
+                // Al activar, Chispa debe "evolucionar" la próxima vez que se abra.
+                _ajustes.EvolucionInteligenciaMostrada = false;
+
                 InteligenciaActiva = true;   // dispara GuardarAjustesIa (persiste todo)
                 EstadoPruebaTexto = CalcularEstadoPrueba();
             }
@@ -656,11 +670,77 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
         _ajustes.InteligenciaActiva = false;
         _ajustes.PruebaInteligenciaInicioUtc = null;
         _ajustes.InteligenciaPermanente = false;
+        _ajustes.EvolucionInteligenciaMostrada = false;   // que vuelva a evolucionar si se reactiva
         _ajustes.Guardar();
         HayApiKeyGuardada = false;
         InteligenciaActiva = false;
         ApiKeyClaude = string.Empty;
         EstadoPruebaTexto = CalcularEstadoPrueba();
         MensajeIa = "La inteligencia quedó desactivada en este equipo.";
+    }
+
+    // =========================================================================
+    // Reportar al Técnico (feature 2026-12-18)
+    // Un botón, un textarea y dos desplegables (pantalla → sección). Al enviar,
+    // guarda el reporte en el historial y lo manda por correo al técnico con dos
+    // .md adjuntos (reporte actual + historial completo). Si no hay correo, abre
+    // WhatsApp al técnico y deja los archivos guardados.
+    // =========================================================================
+
+    /// <summary>La App la asigna para abrir el navegador/WhatsApp o la carpeta.</summary>
+    public Action<string>? AbrirUrlSolicitado { get; set; }
+
+    public ObservableCollection<string> PantallasReporte { get; }
+    public ObservableCollection<string> SeccionesReporte { get; }
+
+    [ObservableProperty] private string _pantallaReporte = string.Empty;
+    [ObservableProperty] private string _seccionReporte = string.Empty;
+    [ObservableProperty] private string _textoReporte = string.Empty;
+    [ObservableProperty] private string _mensajeReporte = string.Empty;
+    [ObservableProperty] private bool _ocupadoReporte;
+
+    /// <summary>Al cambiar de pantalla, recargar sus secciones.</summary>
+    partial void OnPantallaReporteChanged(string value)
+    {
+        SeccionesReporte.Clear();
+        foreach (var s in CatalogoPantallas.SeccionesDe(value))
+            SeccionesReporte.Add(s);
+        SeccionReporte = SeccionesReporte.FirstOrDefault() ?? "General";
+    }
+
+    [RelayCommand]
+    private async Task ReportarAlTecnicoAsync()
+    {
+        MensajeReporte = string.Empty;
+        if (string.IsNullOrWhiteSpace(TextoReporte))
+        {
+            MensajeReporte = "Escribe el error o el cambio que deseas antes de enviar.";
+            return;
+        }
+
+        try
+        {
+            OcupadoReporte = true;
+            var resultado = await _reportes.ReportarAsync(
+                OrigenReporte.Cliente, PantallaReporte, SeccionReporte, TextoReporte);
+
+            MensajeReporte = resultado.MensajeUsuario;
+            if (!resultado.Enviado && !string.IsNullOrWhiteSpace(resultado.UrlWhatsApp))
+            {
+                try { AbrirUrlSolicitado?.Invoke(resultado.UrlWhatsApp); } catch { /* sin navegador */ }
+                try { AbrirUrlSolicitado?.Invoke(resultado.CarpetaArchivos); } catch { /* sin explorador */ }
+            }
+            if (resultado.Enviado)
+                TextoReporte = string.Empty;   // enviado: limpiamos el textarea
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Fallo al reportar al técnico");
+            MensajeReporte = "No se pudo completar el reporte: " + ex.Message;
+        }
+        finally
+        {
+            OcupadoReporte = false;
+        }
     }
 }

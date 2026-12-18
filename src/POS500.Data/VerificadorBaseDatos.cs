@@ -162,6 +162,31 @@ public class VerificadorBaseDatos
                   ADD COLUMN precio_costo DECIMAL(15,2) NULL AFTER precio;
                 """, ct);
 
+            // 008 — historial de reportes al técnico. CREATE TABLE IF NOT EXISTS
+            // es idempotente por sí mismo, así que no necesita columna testigo.
+            await AsegurarTablaAsync(conexion,
+                """
+                CREATE TABLE IF NOT EXISTS reporte_bug (
+                  id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                  fecha_utc       DATETIME        NOT NULL DEFAULT (UTC_TIMESTAMP()),
+                  usuario_id      BIGINT UNSIGNED NULL,
+                  usuario_nombre  VARCHAR(120)    NOT NULL,
+                  rol             VARCHAR(60)     NOT NULL,
+                  origen          ENUM('cliente','programador') NOT NULL DEFAULT 'cliente',
+                  pantalla        VARCHAR(80)     NOT NULL,
+                  seccion         VARCHAR(120)    NOT NULL,
+                  descripcion     TEXT            NOT NULL,
+                  app_version     VARCHAR(20)     NOT NULL,
+                  metadatos       MEDIUMTEXT      NULL,
+                  enviado         TINYINT(1)      NOT NULL DEFAULT 0,
+                  created_at      TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                  PRIMARY KEY (id),
+                  KEY ix_reporte_fecha (fecha_utc),
+                  CONSTRAINT fk_reporte_usuario FOREIGN KEY (usuario_id)
+                    REFERENCES usuario (id) ON DELETE SET NULL
+                ) ENGINE=InnoDB;
+                """, ct);
+
             return null;
         }
         catch (MySqlException ex)
@@ -229,6 +254,18 @@ public class VerificadorBaseDatos
                 "No se pudo sembrar la cuenta de rescate del desarrollador " +
                 $"(scripts/db/006): {ex.Message}";
         }
+    }
+
+    /// <summary>
+    /// Ejecuta un DDL idempotente (CREATE TABLE IF NOT EXISTS / CREATE INDEX IF
+    /// NOT EXISTS). No lleva testigo: el propio IF NOT EXISTS lo hace repetible.
+    /// </summary>
+    private static async Task AsegurarTablaAsync(MySqlConnection conexion, string ddl, CancellationToken ct)
+    {
+        await using var cmd = conexion.CreateCommand();
+        cmd.CommandText = ddl;
+        cmd.CommandTimeout = 120;
+        await cmd.ExecuteNonQueryAsync(ct);
     }
 
     /// <summary>

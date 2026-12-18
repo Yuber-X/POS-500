@@ -64,10 +64,11 @@ public class PersonajeClaudeControl : FrameworkElement
         dc.PushTransform(new ScaleTransform(s, s));
 
         // --- parámetros por estado ---
+        // sonrisa: >0 sonríe, 0 boca NEUTRA (reposo), <0 boca triste.
         double bob = Math.Sin(_t * 2.3) * 1.4;
         Brush cuerpo = Crema, borde = Contorno;
-        double chispaPulso = 1, sonrisa = 1, bocaAbierta = 0, inclina = 0;
-        bool triste = false, destellos = false;
+        double chispaPulso = 1, sonrisa = 0, bocaAbierta = 0, inclina = 0, ojoEscala = 1;
+        bool triste = false, destellos = false, bocaRedonda = false;
         bool parpadea = ((int)(_t * 1000) % 2600) < 90;   // parpadeo ocasional
         string glow = "#CC785C"; double glowA = 0.30;
 
@@ -75,7 +76,7 @@ public class PersonajeClaudeControl : FrameworkElement
         {
             case EstadoPersonaje.Pensando:
                 bob = Math.Sin(_t * 1.6) * 1.0;
-                chispaPulso = 1 + Math.Sin(_t * 6) * 0.4; sonrisa = 0.5; glowA = 0.30;
+                chispaPulso = 1 + Math.Sin(_t * 6) * 0.4; sonrisa = 0.4; glowA = 0.30;
                 break;
             case EstadoPersonaje.Hablando:
                 bocaAbierta = Math.Sin(_t * 9) > 0 ? 1 : 0;
@@ -84,9 +85,26 @@ public class PersonajeClaudeControl : FrameworkElement
                 bob = -Math.Abs(Math.Sin(_t * 4)) * 5; sonrisa = 1.4; destellos = true;
                 glow = "#CC785C"; glowA = 0.5; chispaPulso = 1.2;
                 break;
+            case EstadoPersonaje.Asombrado:
+                // ojos grandes, boca en "o", pequeño respingo hacia arriba
+                bob = -2 - Math.Abs(Math.Sin(_t * 3)) * 1.2; ojoEscala = 1.45; bocaRedonda = true;
+                chispaPulso = 1 + Math.Sin(_t * 9) * 0.5; glow = "#F4B740"; glowA = 0.45;
+                parpadea = false; // los ojos quedan bien abiertos
+                break;
+            case EstadoPersonaje.Riendo:
+                // rebote alegre con sonrisa grande y un leve temblorcito
+                bob = -Math.Abs(Math.Sin(_t * 7)) * 4 + Math.Sin(_t * 22) * 0.4;
+                sonrisa = 1.7; destellos = true; glow = "#CC785C"; glowA = 0.5; chispaPulso = 1.25;
+                break;
             case EstadoPersonaje.Preocupado:
                 borde = Azul; inclina = 6; sonrisa = -1; triste = true;
                 glow = "#6E8CA8"; glowA = 0.30; bob = Math.Sin(_t * 1.2) * 0.8;
+                break;
+            case EstadoPersonaje.Triste:
+                // más marcado que Preocupado: cuando se acaban los tokens
+                borde = Azul; inclina = 8; sonrisa = -1.4; triste = true;
+                glow = "#6E8CA8"; glowA = 0.35; bob = Math.Sin(_t * 0.9) * 0.6;
+                chispaPulso = 0.7; ojoEscala = 0.9;
                 break;
         }
 
@@ -130,15 +148,19 @@ public class PersonajeClaudeControl : FrameworkElement
         }
         else
         {
-            dc.DrawEllipse(ojo, null, new Point(19, ey), 2.1, 2.1);
-            dc.DrawEllipse(ojo, null, new Point(29, ey), 2.1, 2.1);
+            double r = 2.1 * ojoEscala;
+            dc.DrawEllipse(ojo, null, new Point(19, ey), r, r);
+            dc.DrawEllipse(ojo, null, new Point(29, ey), r, r);
             dc.DrawRectangle(Crema, null, new Rect(18.1, ey - 1.1, 0.9, 0.9));
             dc.DrawRectangle(Crema, null, new Rect(28.1, ey - 1.1, 0.9, 0.9));
         }
 
         // boca
         double my = 28 + y;
-        if (bocaAbierta > 0)
+        if (bocaRedonda)
+            // "o" de asombro
+            dc.DrawEllipse(null, new Pen(BocaPincel, 0.9), new Point(24, my + 0.6), 1.5, 1.8);
+        else if (bocaAbierta > 0)
             dc.DrawEllipse(BocaPincel, null, new Point(24, my + 0.5), 2.2, 2.4);
         else
             dc.DrawGeometry(null, new Pen(BocaPincel, 0.9) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round },
@@ -180,7 +202,13 @@ public class PersonajeClaudeControl : FrameworkElement
         var g = new StreamGeometry();
         using (var c = g.Open())
         {
-            if (sonrisa >= 0)
+            if (Math.Abs(sonrisa) < 0.25)
+            {
+                // boca NEUTRA (inexpresiva 😐): una rayita recta
+                c.BeginFigure(new Point(21.6, my + 0.4), false, false);
+                c.LineTo(new Point(26.4, my + 0.4), true, true);
+            }
+            else if (sonrisa > 0)
             {
                 c.BeginFigure(new Point(21.3, my - 0.5), false, false);
                 c.ArcTo(new Point(26.7, my - 0.5), new Size(3, 3), 0, false, SweepDirection.Clockwise, true, true);

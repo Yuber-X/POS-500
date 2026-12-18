@@ -173,6 +173,14 @@
                                    ConverterParameter={x:Static vm:Pagina.Configuracion}}"
                        Command="{Binding NavegarCommand}"
                        CommandParameter="{x:Static vm:Pagina.Configuracion}" />
+          <!-- Apartado OCULTO del desarrollador: solo visible para el rol Programador -->
+          <RadioButton Content="Programador" Tag="&#xE7B8;" Style="{DynamicResource Sidebar.Item}"
+                       Visibility="{Binding PuedeVerProgramador, Converter={StaticResource BoolAVisibilidad}}"
+                       IsChecked="{Binding PaginaActual, Mode=OneWay,
+                                   Converter={StaticResource Igualdad},
+                                   ConverterParameter={x:Static vm:Pagina.Programador}}"
+                       Command="{Binding NavegarCommand}"
+                       CommandParameter="{x:Static vm:Pagina.Programador}" />
         </StackPanel>
         </ScrollViewer>
       </DockPanel>
@@ -336,9 +344,9 @@
         </DockPanel>
       </Border>
 
-      <!-- Botón flotante (abre/trae el chat) -->
+      <!-- Botón flotante: el MISMO abre y cierra el chat (toggle) -->
       <Button Grid.Row="1" Width="66" Height="66" HorizontalAlignment="Right"
-              Cursor="Hand" Command="{Binding AbrirCommand}" ToolTip="Pregúntale a Chispa">
+              Cursor="Hand" Command="{Binding AlternarCommand}" ToolTip="Abrir o cerrar a Chispa">
         <Button.Template>
           <ControlTemplate TargetType="Button">
             <Border x:Name="Fondo" CornerRadius="33"

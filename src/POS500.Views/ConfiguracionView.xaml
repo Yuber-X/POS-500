@@ -407,6 +407,44 @@
         </StackPanel>
       </Border>
 
+      <!-- ===== Reportar al Técnico ===== -->
+      <Border Style="{DynamicResource Card}" Padding="24" Margin="0,0,0,16">
+        <StackPanel>
+          <TextBlock Text="Reportar al Técnico 🛠️" Style="{DynamicResource Texto.Titulo3}" />
+          <TextBlock Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,4,0,12"
+                     Text="¿Algo falla o quieres un cambio? Cuéntalo aquí. Elige la pantalla y la sección, describe lo que pasa y pulsa Enviar: le llega al técnico automáticamente por correo (o por WhatsApp si el correo no está configurado)." />
+
+          <WrapPanel>
+            <StackPanel Margin="0,0,16,8">
+              <TextBlock Text="¿En qué menú / pantalla?" Style="{DynamicResource Input.Label}" />
+              <ComboBox Width="240" Height="34" ItemsSource="{Binding PantallasReporte}"
+                        SelectedItem="{Binding PantallaReporte, Mode=TwoWay}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,8">
+              <TextBlock Text="¿Qué sección dentro de esa pantalla?" Style="{DynamicResource Input.Label}" />
+              <ComboBox Width="260" Height="34" ItemsSource="{Binding SeccionesReporte}"
+                        SelectedItem="{Binding SeccionReporte, Mode=TwoWay}" />
+            </StackPanel>
+          </WrapPanel>
+
+          <TextBlock Text="Describe el error o el cambio que deseas" Style="{DynamicResource Input.Label}"
+                     Margin="0,8,0,0" />
+          <TextBox Style="{DynamicResource Input.Texto}" Margin="0,2,0,0"
+                   Height="110" TextWrapping="Wrap" AcceptsReturn="True"
+                   VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
+                   Text="{Binding TextoReporte, UpdateSourceTrigger=PropertyChanged}" />
+
+          <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+            <Button Content="📨  Reportar al Técnico" Style="{DynamicResource Boton.Primario}"
+                    Command="{Binding ReportarAlTecnicoCommand}"
+                    IsEnabled="{Binding OcupadoReporte, Converter={StaticResource InversorBool}}" />
+          </StackPanel>
+          <TextBlock Text="{Binding MensajeReporte}" Style="{DynamicResource Texto.Caption}"
+                     TextWrapping="Wrap" Margin="0,8,0,0"
+                     Foreground="{DynamicResource Brush.Primario}" />
+        </StackPanel>
+      </Border>
+
       <TextBlock Text="{Binding MensajeError}"
                  Foreground="{DynamicResource Brush.Destructivo}"
                  Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="4,0,0,0" />

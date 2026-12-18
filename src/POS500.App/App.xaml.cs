@@ -214,6 +214,27 @@ public partial class App : Application
         };
         main.Asistente = asistente;
 
+        // Reportar al Técnico: abrir WhatsApp / la carpeta de reportes con el
+        // programa que el sistema tenga asociado (fallback sin correo).
+        Action<string> abrirConSistema = destino =>
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(
+                    new System.Diagnostics.ProcessStartInfo(destino) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "No se pudo abrir {Destino}", destino);
+            }
+        };
+        _servicios.GetRequiredService<ConfiguracionViewModel>().AbrirUrlSolicitado = abrirConSistema;
+
+        // Apartado OCULTO del desarrollador (solo rol Programador / cuenta "Yu").
+        var programador = _servicios.GetRequiredService<ProgramadorViewModel>();
+        programador.AbrirUrlSolicitado = abrirConSistema;
+        main.RegistrarPagina(Pagina.Programador, programador);
+
         // Cuadre: el cierre SIEMPRE se previsualiza antes de imprimir
         var cuadre = _servicios.GetRequiredService<CuadreViewModel>();
         cuadre.ImpresionSolicitada += (cierre, productos, tamano) => MostrarCierre(cierre, productos, tamano);
@@ -523,6 +544,7 @@ public partial class App : Application
         servicios.AddSingleton<AnaliticaRepository>();
         servicios.AddSingleton<ExportacionRepository>();
         servicios.AddSingleton<RescateRepository>();
+        servicios.AddSingleton<ReporteBugRepository>();
 
         // Services
         servicios.AddSingleton<AuditoriaService>();
@@ -537,6 +559,8 @@ public partial class App : Application
         servicios.AddSingleton<ExportacionService>();
         servicios.AddSingleton<EmailService>();
         servicios.AddSingleton<RecordatorioCaducidadService>();
+        servicios.AddSingleton<MetadatosSoftwareService>();
+        servicios.AddSingleton<ReporteBugService>();
         // "Aumentar inteligencia" (capa opcional/online). RegistroHerramientas
         // envuelve Services que ya validan permisos; AsistenteClaudeService habla
         // con la API de Claude. Sin key/activación no hacen nada.
@@ -570,6 +594,7 @@ public partial class App : Application
         servicios.AddSingleton<ReportesViewModel>();
         servicios.AddSingleton<UsuariosViewModel>();
         servicios.AddSingleton<ConfiguracionViewModel>();
+        servicios.AddSingleton<ProgramadorViewModel>();
         servicios.AddSingleton<AsistenteViewModel>();
 
         // Views
