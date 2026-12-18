@@ -19,12 +19,12 @@ public static class AppInfo
     public const string Nombre = "POS-500";
 
     /// <summary>Versión del producto. Debe coincidir con el .csproj y los .iss.</summary>
-    public const string Version = "1.3.1";
+    public const string Version = "1.4.0";
 
-    /// <summary>"POS-500 1.3.1" — para encabezados y la ventana Acerca de.</summary>
+    /// <summary>"POS-500 1.4.0" — para encabezados y la ventana Acerca de.</summary>
     public static string NombreYVersion => $"{Nombre} {Version}";
 
-    /// <summary>"Versión 1.3.1" — lo que se lee en el pie del login.</summary>
+    /// <summary>"Versión 1.4.0" — lo que se lee en el pie del login.</summary>
     public static string VersionParaMostrar => $"Versión {Version}";
 
     /// <summary>

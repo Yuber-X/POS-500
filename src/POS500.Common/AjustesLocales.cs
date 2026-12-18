@@ -126,6 +126,12 @@ public class AjustesLocales
     // Capa OPCIONAL y ONLINE. El POS base funciona igual sin esto. La API key la
     // coloca Yuber por AnyDesk (ver docs/ASISTENTE-IA.md). Es por PC.
 
+    /// <summary>Correo del técnico (Yuber) por defecto para los avisos de inteligencia.</summary>
+    public const string CorreoTecnicoPorDefecto = "yubersantanalizardo@gmail.com";
+
+    /// <summary>Duración de la versión de prueba de la inteligencia, en días.</summary>
+    public const int DiasPruebaInteligencia = 8;
+
     /// <summary>
     /// API key de la consola de Anthropic, cifrada con DPAPI (nunca en claro).
     /// Blob persistido en el JSON; se lee/escribe con ApiKeyClaude.
@@ -152,11 +158,23 @@ public class AjustesLocales
     public bool SolicitudInteligenciaAvisada { get; set; }
 
     /// <summary>
-    /// Correo del desarrollador (Yuber) para el aviso de "Aumentar inteligencia".
-    /// NO se hardcodea en el código: lo coloca Yuber por AnyDesk. Vacío = no se
-    /// manda correo (solo se muestra el mensaje de planes).
+    /// Inicio (UTC) de la versión de PRUEBA de 8 días. null = no hay prueba en
+    /// curso (la inteligencia está apagada o quedó fija como permanente).
     /// </summary>
-    public string CorreoDesarrollador { get; set; } = string.Empty;
+    public DateTime? PruebaInteligenciaInicioUtc { get; set; }
+
+    /// <summary>
+    /// True si la inteligencia quedó FIJA (el cliente decidió mantenerla): no hay
+    /// contador ni expiración. Se marca al activar sin prueba o al "mantener".
+    /// </summary>
+    public bool InteligenciaPermanente { get; set; }
+
+    /// <summary>
+    /// Correo del desarrollador (Yuber) para el aviso de "Aumentar inteligencia".
+    /// Por defecto el de trabajo (<see cref="CorreoTecnicoPorDefecto"/>); el técnico
+    /// lo puede cambiar en Configuración. Vacío = no se manda correo.
+    /// </summary>
+    public string CorreoDesarrollador { get; set; } = CorreoTecnicoPorDefecto;
 
     /// <summary>API key de Claude en texto plano (cifra/descifra con DPAPI).</summary>
     [JsonIgnore]
@@ -170,7 +188,35 @@ public class AjustesLocales
     [JsonIgnore]
     public bool HayApiKey => !string.IsNullOrWhiteSpace(ApiKeyClaudeCifrada);
 
-    /// <summary>True si el asistente de Claude puede operar (key + activado).</summary>
+    /// <summary>
+    /// Días que le quedan a la prueba (redondeado hacia arriba). 0 si no hay
+    /// prueba, si ya expiró o si la inteligencia es permanente.
+    /// </summary>
     [JsonIgnore]
-    public bool InteligenciaDisponible => InteligenciaActiva && HayApiKey;
+    public int DiasRestantesPrueba
+    {
+        get
+        {
+            if (PruebaInteligenciaInicioUtc is null || InteligenciaPermanente) return 0;
+            var transcurridos = (DateTime.UtcNow - PruebaInteligenciaInicioUtc.Value).TotalDays;
+            return Math.Max(0, (int)Math.Ceiling(DiasPruebaInteligencia - transcurridos));
+        }
+    }
+
+    /// <summary>True si hay una prueba en curso (iniciada, no permanente, con días).</summary>
+    [JsonIgnore]
+    public bool EnPruebaInteligencia =>
+        PruebaInteligenciaInicioUtc is not null && !InteligenciaPermanente && DiasRestantesPrueba > 0;
+
+    /// <summary>True si la prueba se inició pero ya se le acabaron los días.</summary>
+    [JsonIgnore]
+    public bool PruebaInteligenciaExpirada =>
+        PruebaInteligenciaInicioUtc is not null && !InteligenciaPermanente && DiasRestantesPrueba <= 0;
+
+    /// <summary>
+    /// True si el asistente de Claude puede operar: hay key, está activado y, si
+    /// es una prueba, todavía no expiró (al expirar vuelve a Chispa offline).
+    /// </summary>
+    [JsonIgnore]
+    public bool InteligenciaDisponible => InteligenciaActiva && HayApiKey && !PruebaInteligenciaExpirada;
 }

@@ -338,7 +338,7 @@
                      Text="Enciende el asistente 'Chispa' con la inteligencia de Claude. Es una capa OPCIONAL que usa internet; el punto de venta funciona igual sin ella. El asistente solo lee datos según el permiso de cada usuario." />
           <TextBlock Style="{DynamicResource Texto.Caption}" TextWrapping="Wrap" Margin="0,0,0,16"
                      Foreground="{DynamicResource Brush.TextoTerciario}"
-                     Text="⚠ La API key se obtiene en console.anthropic.com (facturación por uso) y la coloca el técnico. NO es la misma suscripción de claude.ai. La clave se guarda cifrada en este equipo y nunca se muestra." />
+                     Text="⚠ La API key se obtiene en platform.claude.com (facturación por uso; se recarga desde US$5) y la coloca el técnico. NO es la misma suscripción de claude.ai. La clave se guarda cifrada en este equipo y nunca se muestra." />
 
           <WrapPanel>
             <StackPanel Margin="0,0,16,8">
@@ -379,6 +379,21 @@
 
           <CheckBox Content="Inteligencia activada en este equipo" FontSize="13" Margin="0,6,0,0"
                     IsChecked="{Binding InteligenciaActiva}" />
+          <CheckBox Content="Iniciar como versión de prueba de 8 días (contador). Desmárcalo para dejarla fija."
+                    FontSize="13" Margin="0,8,0,0"
+                    IsChecked="{Binding IniciarComoPrueba}" />
+          <TextBlock Text="{Binding EstadoPruebaTexto}" TextWrapping="Wrap" Margin="0,6,0,0"
+                     FontSize="12" Foreground="{DynamicResource Brush.Primario}">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding EstadoPruebaTexto}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
 
           <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
             <Button Content="Probar y activar" Style="{DynamicResource Boton.Primario}"

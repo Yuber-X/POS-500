@@ -12,7 +12,7 @@
 ; =============================================================
 
 #define AppNombre "POS-500"
-#define AppVersion "1.3.1"
+#define AppVersion "1.4.0"
 #define AppEditor "Yuber Santana"
 #define AppExe "POS500.App.exe"
 #define AppTelefono "849-438-0242"

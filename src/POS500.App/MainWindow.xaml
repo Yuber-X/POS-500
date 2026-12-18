@@ -6,6 +6,8 @@
         Title="POS-500 — Punto de venta"
         Width="1280" Height="760"
         WindowState="Maximized"
+        WindowStyle="None"
+        ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         Icon="pack://application:,,,/POS500.Views;component/Assets/pos500.ico"
         Background="{DynamicResource Brush.FondoApp}">
@@ -228,9 +230,11 @@
             </DockPanel>
           </Border>
 
-          <!-- Entrada (pie) -->
+          <!-- Entrada (pie): SOLO con la inteligencia de Claude. Chispa offline
+               responde por botones (sigue un guion), así que no lleva texto libre. -->
           <Border DockPanel.Dock="Bottom" Padding="12,10"
-                  BorderBrush="{DynamicResource Brush.BordeSutil}" BorderThickness="0,1,0,0">
+                  BorderBrush="{DynamicResource Brush.BordeSutil}" BorderThickness="0,1,0,0"
+                  Visibility="{Binding ChatDeTextoHabilitado, Converter={StaticResource BoolAVisibilidad}}">
             <DockPanel>
               <Button DockPanel.Dock="Right" Content="Enviar" Margin="8,0,0,0"
                       Padding="14,6" Cursor="Hand" IsDefault="True"
@@ -243,23 +247,51 @@
             </DockPanel>
           </Border>
 
-          <!-- "Aumentar inteligencia": visible solo si aún no está activado -->
-          <Button DockPanel.Dock="Bottom" Content="✨  Aumentar inteligencia" Margin="12,0,12,6"
-                  Padding="12,8" Cursor="Hand" BorderThickness="1"
-                  BorderBrush="{DynamicResource Brush.Primario}"
-                  Foreground="{DynamicResource Brush.Primario}" Background="Transparent"
-                  Command="{Binding AumentarInteligenciaCommand}">
-            <Button.Style>
-              <Style TargetType="Button">
-                <Setter Property="Visibility" Value="Collapsed" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding Disponible}" Value="False">
-                    <Setter Property="Visibility" Value="Visible" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </Button.Style>
-          </Button>
+          <!-- Botón de inteligencia: "Aumentar" si Claude está apagado, "Mantener"
+               durante la prueba. Con contador de días y una animación de pulso.
+               Se oculta cuando la inteligencia es permanente. -->
+          <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding TextoPrueba}" HorizontalAlignment="Center"
+                       Margin="12,0,12,2" Style="{DynamicResource Texto.Caption}"
+                       Foreground="{DynamicResource Brush.Primario}"
+                       Visibility="{Binding MostrarTextoPrueba, Converter={StaticResource BoolAVisibilidad}}" />
+            <Button Content="{Binding TextoBotonInteligencia}" Margin="12,0,12,6"
+                    Padding="12,8" Cursor="Hand" BorderThickness="1"
+                    RenderTransformOrigin="0.5,0.5"
+                    BorderBrush="{DynamicResource Brush.Primario}"
+                    Foreground="{DynamicResource Brush.Primario}" Background="Transparent"
+                    Command="{Binding AumentarInteligenciaCommand}">
+              <Button.RenderTransform>
+                <ScaleTransform x:Name="EscalaBotonIA" ScaleX="1" ScaleY="1" />
+              </Button.RenderTransform>
+              <Button.Style>
+                <Style TargetType="Button">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding MostrarBotonInteligencia}" Value="True">
+                      <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Button.Style>
+              <Button.Triggers>
+                <EventTrigger RoutedEvent="Button.Loaded">
+                  <BeginStoryboard>
+                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                      <DoubleAnimation Storyboard.TargetName="EscalaBotonIA"
+                                       Storyboard.TargetProperty="ScaleX"
+                                       From="1" To="1.05" Duration="0:0:0.9" />
+                      <DoubleAnimation Storyboard.TargetName="EscalaBotonIA"
+                                       Storyboard.TargetProperty="ScaleY"
+                                       From="1" To="1.05" Duration="0:0:0.9" />
+                      <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                       From="0.7" To="1" Duration="0:0:0.9" />
+                    </Storyboard>
+                  </BeginStoryboard>
+                </EventTrigger>
+              </Button.Triggers>
+            </Button>
+          </StackPanel>
 
           <!-- Mensajes -->
           <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12,10">
@@ -279,8 +311,23 @@
                         </Style.Triggers>
                       </Style>
                     </Border.Style>
-                    <TextBlock Text="{Binding Texto}" TextWrapping="Wrap"
-                               Style="{DynamicResource Texto.Cuerpo}" />
+                    <StackPanel>
+                      <TextBlock Text="{Binding Texto}" TextWrapping="Wrap"
+                                 Style="{DynamicResource Texto.Cuerpo}" />
+                      <!-- Botones de respuesta de Chispa (menú / temas del guion) -->
+                      <ItemsControl ItemsSource="{Binding Opciones}" Margin="0,6,0,0"
+                                    Visibility="{Binding TieneOpciones, Converter={StaticResource BoolAVisibilidad}}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Button Content="{Binding Titulo}" Command="{Binding Comando}"
+                                    Margin="0,3,0,0" Padding="10,7" Cursor="Hand"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                    BorderThickness="1" BorderBrush="{DynamicResource Brush.Primario}"
+                                    Foreground="{DynamicResource Brush.Primario}" Background="Transparent" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>

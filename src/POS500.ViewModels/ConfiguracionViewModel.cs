@@ -62,10 +62,14 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
         _inteligenciaActiva = ajustes.InteligenciaActiva;
         _hayApiKeyGuardada = ajustes.HayApiKey;
         _topeTokensDiaTexto = ajustes.TopeTokensDia.ToString(CulturaDo);
-        _correoDesarrollador = ajustes.CorreoDesarrollador;
+        // Correo del técnico: por defecto el de trabajo si no hay otro guardado.
+        _correoDesarrollador = string.IsNullOrWhiteSpace(ajustes.CorreoDesarrollador)
+            ? AjustesLocales.CorreoTecnicoPorDefecto
+            : ajustes.CorreoDesarrollador;
         ModelosIA = new ObservableCollection<POS500.Services.IA.ModeloClaude>(
             POS500.Services.IA.CatalogoModelos.Todos);
         _modeloIASeleccionado = POS500.Services.IA.CatalogoModelos.Resolver(ajustes.ModeloClaudeId);
+        _estadoPruebaTexto = CalcularEstadoPrueba();
 
         // Correo: se leen los ajustes guardados. La contrasena NO se puede
         // rellenar en pantalla (la PasswordBox no lo permite por seguridad),
@@ -540,6 +544,24 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
     [ObservableProperty] private string _mensajeIa = string.Empty;
     [ObservableProperty] private bool _ocupadoIa;
 
+    /// <summary>
+    /// Al activar: ¿iniciar la versión de PRUEBA de 8 días (con contador) o dejar
+    /// la inteligencia FIJA (permanente)? Marcado = prueba.
+    /// </summary>
+    [ObservableProperty] private bool _iniciarComoPrueba = true;
+
+    /// <summary>Leyenda del estado de la prueba (se muestra en Configuración).</summary>
+    [ObservableProperty] private string _estadoPruebaTexto = string.Empty;
+
+    private string CalcularEstadoPrueba() =>
+        _ajustes.EnPruebaInteligencia
+            ? $"Versión de prueba activa: {_ajustes.DiasRestantesPrueba} día(s) restante(s)."
+            : _ajustes.PruebaInteligenciaExpirada
+                ? "La prueba expiró: el asistente volvió a Chispa offline."
+                : _ajustes is { InteligenciaActiva: true, InteligenciaPermanente: true }
+                    ? "Inteligencia fija (permanente, sin contador)."
+                    : string.Empty;
+
     /// <summary>La API key recién escrita; la View la deposita aquí (PasswordBox).</summary>
     public string ApiKeyClaude { get; set; } = string.Empty;
 
@@ -595,9 +617,24 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
             MensajeIa = mensaje;
             if (ok)
             {
-                // La prueba pasó: se guarda la key y se deja activada.
+                // La conexión pasó: se guarda la key y se deja activada.
                 EstablecerApiKey(key);
-                InteligenciaActiva = true;   // dispara GuardarAjustesIa
+
+                // Prueba de 8 días o inteligencia fija, según el check.
+                if (IniciarComoPrueba)
+                {
+                    _ajustes.PruebaInteligenciaInicioUtc = DateTime.UtcNow;
+                    _ajustes.InteligenciaPermanente = false;
+                    MensajeIa = $"{mensaje} Prueba de {AjustesLocales.DiasPruebaInteligencia} días iniciada.";
+                }
+                else
+                {
+                    _ajustes.PruebaInteligenciaInicioUtc = null;
+                    _ajustes.InteligenciaPermanente = true;
+                }
+
+                InteligenciaActiva = true;   // dispara GuardarAjustesIa (persiste todo)
+                EstadoPruebaTexto = CalcularEstadoPrueba();
             }
         }
         catch (Exception ex)
@@ -617,10 +654,13 @@ public partial class ConfiguracionViewModel : ObservableObject, IPaginaAsincrona
     {
         _ajustes.ApiKeyClaude = string.Empty;
         _ajustes.InteligenciaActiva = false;
+        _ajustes.PruebaInteligenciaInicioUtc = null;
+        _ajustes.InteligenciaPermanente = false;
         _ajustes.Guardar();
         HayApiKeyGuardada = false;
         InteligenciaActiva = false;
         ApiKeyClaude = string.Empty;
+        EstadoPruebaTexto = CalcularEstadoPrueba();
         MensajeIa = "La inteligencia quedó desactivada en este equipo.";
     }
 }
